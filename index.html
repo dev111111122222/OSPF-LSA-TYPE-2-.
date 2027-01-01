@@ -1,0 +1,2707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSPF Type 2 LSA, DR/BDR Election &amp; Multi-Access Flooding — Complete Guide</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111111;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --border-dark: #374151;
+      --surface: #f8f9fa;
+      --surface-alt: #f1f3f5;
+      --accent: #0f3d75;
+      --accent-soft: #eef4fb;
+      --green: #14532d;
+      --green-soft: #ecfdf5;
+      --amber: #78350f;
+      --amber-soft: #fffbeb;
+      --red: #7f1d1d;
+      --red-soft: #fef2f2;
+      --code-bg: #f6f8fa;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --serif: Georgia, "Times New Roman", Times, serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16.5px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 36px;
+      padding: 36px 20px 80px;
+    }
+
+    .toc {
+      position: sticky;
+      top: 68px;
+      align-self: start;
+      border-right: 1px solid var(--border);
+      padding-right: 18px;
+      max-height: calc(100vh - 90px);
+      overflow-y: auto;
+    }
+
+    .toc-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .toc ol {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .toc li {
+      margin-bottom: 7px;
+      line-height: 1.35;
+    }
+
+    .toc a {
+      color: #1f2937;
+      text-decoration: none;
+      font-size: 0.88rem;
+      display: block;
+      padding: 2px 0;
+      border-left: 2px solid transparent;
+      padding-left: 8px;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .toc a:hover,
+    .toc a:focus {
+      color: var(--accent);
+      border-left-color: var(--accent);
+    }
+
+    article {
+      min-width: 0;
+    }
+
+    .hero {
+      border-bottom: 2px solid #111111;
+      padding-bottom: 24px;
+      margin-bottom: 34px;
+    }
+
+    .kicker {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--accent);
+      margin: 0 0 10px;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin: 0 0 14px;
+      color: #000000;
+    }
+
+    .subtitle {
+      font-size: 1.08rem;
+      color: #374151;
+      margin: 0 0 18px;
+      max-width: 68ch;
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    h2 {
+      font-family: var(--serif);
+      font-size: 1.65rem;
+      line-height: 1.28;
+      color: #000000;
+      margin: 46px 0 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    h2:first-of-type {
+      border-top: none;
+      margin-top: 0;
+      padding-top: 0;
+    }
+
+    h3 {
+      font-size: 1.2rem;
+      line-height: 1.35;
+      color: #000000;
+      margin: 28px 0 10px;
+    }
+
+    h4 {
+      font-size: 1.02rem;
+      margin: 20px 0 8px;
+      color: #111111;
+    }
+
+    p {
+      margin: 0 0 15px;
+      color: var(--text);
+    }
+
+    ul, ol {
+      margin: 0 0 18px;
+      padding-left: 24px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    strong {
+      color: #000000;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--code-bg);
+      border: 1px solid #e5e7eb;
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #111111;
+    }
+
+    .code-wrap {
+      position: relative;
+      margin: 18px 0 22px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--code-bg);
+      overflow: hidden;
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      background: #eef0f3;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #1f2937;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #111111;
+      background: var(--code-bg);
+    }
+
+    pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .btn {
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 5px;
+      border: 1px solid #111111;
+      background: #ffffff;
+      color: #111111;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .btn-primary {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-sm {
+      font-size: 0.78rem;
+      padding: 4px 9px;
+    }
+
+    .btn-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .callout {
+      border-left: 4px solid #111111;
+      background: var(--surface);
+      padding: 14px 18px;
+      margin: 20px 0;
+      border-radius: 0 5px 5px 0;
+    }
+
+    .callout-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      margin: 0 0 6px;
+      color: #000000;
+    }
+
+    .callout p:last-child,
+    .callout ul:last-child {
+      margin-bottom: 0;
+    }
+
+    .callout-info {
+      border-left-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .callout-warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .callout-good {
+      border-left-color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .callout-bad {
+      border-left-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .diagram-card {
+      margin: 22px 0 26px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .diagram-stage {
+      padding: 14px;
+      background: #ffffff;
+      overflow-x: auto;
+    }
+
+    .diagram-stage svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .diagram-caption {
+      padding: 10px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: #374151;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 18px 0 24px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.91rem;
+      background: #ffffff;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: #000000;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .lab-panel {
+      margin: 22px 0 28px;
+      border: 1px solid var(--border-dark);
+      border-radius: 6px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .lab-panel-header {
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lab-panel-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: #000000;
+    }
+
+    .lab-panel-body {
+      padding: 16px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 12px;
+      background: var(--surface);
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #000000;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .router-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .router-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      background: #ffffff;
+    }
+
+    .router-card.is-dr {
+      border-color: var(--accent);
+      border-width: 2px;
+      background: var(--accent-soft);
+    }
+
+    .router-card.is-bdr {
+      border-color: var(--green);
+      border-width: 2px;
+      background: var(--green-soft);
+    }
+
+    .router-card.is-down {
+      border-color: var(--red);
+      border-style: dashed;
+      background: var(--red-soft);
+      opacity: 0.82;
+    }
+
+    .router-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid #111111;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-dr { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .badge-bdr { background: var(--green); color: #fff; border-color: var(--green); }
+    .badge-other { background: #ffffff; color: #111111; border-color: #6b7280; }
+    .badge-down { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .field-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 0.86rem;
+    }
+
+    .field-row input[type="number"],
+    .field-row input[type="text"],
+    .field-row select {
+      width: 105px;
+      padding: 4px 6px;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      background: #ffffff;
+      color: #111111;
+    }
+
+    .step-log {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 5px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      margin-top: 12px;
+    }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-item {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #ffffff;
+    }
+
+    .quiz-q {
+      font-weight: 700;
+      margin: 0 0 12px;
+      color: #000000;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: #ffffff;
+      cursor: pointer;
+      text-align: left;
+      font-family: var(--sans);
+      font-size: 0.92rem;
+      color: #111111;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .quiz-opt:hover {
+      background: var(--surface);
+      border-color: #111111;
+    }
+
+    .quiz-opt.correct {
+      background: var(--green-soft);
+      border-color: var(--green);
+      font-weight: 600;
+    }
+
+    .quiz-opt.incorrect {
+      background: var(--red-soft);
+      border-color: var(--red);
+    }
+
+    .quiz-feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 5px;
+      font-size: 0.89rem;
+      display: none;
+    }
+
+    .quiz-feedback.show {
+      display: block;
+    }
+
+    .quiz-feedback.ok {
+      background: var(--green-soft);
+      border: 1px solid var(--green);
+      color: #052e16;
+    }
+
+    .quiz-feedback.bad {
+      background: var(--red-soft);
+      border: 1px solid var(--red);
+      color: #450a0a;
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 16px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0;
+      border: 1px solid #9ca3af;
+    }
+
+    .timer-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s linear;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 48px;
+      padding-top: 20px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .formula {
+      font-family: var(--mono);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 12px;
+      display: inline-block;
+      margin: 4px 0;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 20px 16px 60px;
+      }
+
+      .toc {
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 0 0 16px;
+        max-height: none;
+      }
+    }
+
+    @media print {
+      .topbar,
+      .toc,
+      .controls-row,
+      .copy-btn,
+      .quiz-actions {
+        display: none !important;
+      }
+
+      body {
+        font-size: 11pt;
+        line-height: 1.5;
+        color: #000000;
+        background: #ffffff;
+      }
+
+      .layout {
+        display: block;
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+      }
+
+      h2 {
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+
+      .diagram-card,
+      .table-wrap,
+      .code-wrap,
+      .callout,
+      .quiz-item,
+      .lab-panel {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      a {
+        color: #000000;
+        text-decoration: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">OSPF Deep-Dive &mdash; Type 2 LSA, DR &amp; BDR</div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-sm" id="printBtn">Print / Save as PDF</button>
+        <button type="button" class="btn btn-sm" id="downloadSelfBtn">Download .html</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Table of Contents">
+      <p class="toc-title">Contents</p>
+      <ol>
+        <li><a href="#intro">1. Why Start With a Story?</a></li>
+        <li><a href="#problem">2. The Multi-Access Problem</a></li>
+        <li><a href="#adjacency-math">3. Adjacency Scaling Calculator</a></li>
+        <li><a href="#dr-bdr">4. DR &amp; BDR Election Rules</a></li>
+        <li><a href="#states">5. OSPF States &amp; Adjacency Roles</a></li>
+        <li><a href="#wait-timer">6. Wait Timer &amp; Non-Preemption</a></li>
+        <li><a href="#failover">7. DR Failover &amp; Recovery</a></li>
+        <li><a href="#election-sim">8. Interactive DR/BDR Simulator</a></li>
+        <li><a href="#flooding">9. Multicast Addresses &amp; Flooding</a></li>
+        <li><a href="#flood-sim">10. Interactive Flooding Visualizer</a></li>
+        <li><a href="#type2-lsa">11. Type 2 LSA (Network LSA)</a></li>
+        <li><a href="#type1-vs-type2">12. Type 1 vs. Type 2 &amp; Link Types</a></li>
+        <li><a href="#ios-lab">13. Cisco IOS Lab &amp; Verification</a></li>
+        <li><a href="#exercises">14. Practical Lab Exercises</a></li>
+        <li><a href="#quiz">15. Knowledge Check Quiz</a></li>
+      </ol>
+    </nav>
+
+    <article>
+      <div class="hero">
+        <p class="kicker">Open Shortest Path First (OSPFv2) &bull; RFC 2328</p>
+        <h1>Type 2 LSA (Network LSA), DR/BDR Election &amp; Multi-Access Flooding</h1>
+        <p class="subtitle">
+          A complete, technically verified guide explaining why Ethernet multi-access networks need Designated Routers,
+          how DR/BDR election and failover really work, how multicast flooding drops overhead using <code>224.0.0.6</code>
+          and <code>224.0.0.5</code>, and how the Type 2 Network LSA represents a shared broadcast segment in the OSPF database.
+        </p>
+        <div class="meta-strip">
+          <span><strong>Topology:</strong> R1&ndash;R4 on Switch SW1 (<code>192.168.1.0/24</code>)</span>
+          <span><strong>Area:</strong> Area 0 (Backbone)</span>
+          <span><strong>Process ID:</strong> OSPF 100</span>
+          <span><strong>Interactive Labs:</strong> 5 Built-in Tools + 10-Question Quiz</span>
+        </div>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section id="intro">
+        <h2>1. Why Start With a Story Before Type 2 LSA?</h2>
+        <p>
+          To truly understand the <strong>Type 2 LSA (Network LSA)</strong>, you cannot memorize it in isolation.
+          Type 2 LSA exists solely because of a fundamental design solution OSPF uses on <strong>multi-access networks</strong>
+          such as Ethernet switches: the election of a <strong>Designated Router (DR)</strong> and a
+          <strong>Backup Designated Router (BDR)</strong>.
+        </p>
+        <p>
+          Consider four routers&mdash;<strong>R1, R2, R3, and R4</strong>&mdash;all connected to the same Ethernet switch
+          using subnet <code>192.168.1.0/24</code>, with IP addresses <code>.1</code> through <code>.4</code> and Router IDs
+          matching their router numbers:
+        </p>
+        <ul>
+          <li><strong>R1:</strong> Interface <code>Ethernet1/0</code> = <code>192.168.1.1/24</code>, Router ID = <code>1.1.1.1</code></li>
+          <li><strong>R2:</strong> Interface <code>Ethernet1/0</code> = <code>192.168.1.2/24</code>, Router ID = <code>2.2.2.2</code></li>
+          <li><strong>R3:</strong> Interface <code>Ethernet1/0</code> = <code>192.168.1.3/24</code>, Router ID = <code>3.3.3.3</code></li>
+          <li><strong>R4:</strong> Interface <code>Ethernet1/0</code> = <code>192.168.1.4/24</code>, Router ID = <code>4.4.4.4</code></li>
+        </ul>
+        <p>
+          Because a switch connects all four routers inside the same Layer 2 broadcast domain, every router is directly
+          reachable to every other router over that single shared segment. When OSPF is enabled on all four routers,
+          each router transmits multicast Hello packets. The switch floods every multicast frame out all remaining ports,
+          meaning every router hears every other router immediately.
+        </p>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section id="problem">
+        <h2>2. The Multi-Access Problem Without DR/BDR</h2>
+        <p>
+          Imagine for a moment that OSPF did <em>not</em> elect a DR and BDR on an Ethernet switch.
+          Every router would try to build a <strong>Full adjacency</strong> with every other router on the segment,
+          forming a <strong>full mesh</strong> of OSPF neighbor relationships and LSDB synchronization sessions.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-stage">
+            <svg viewBox="0 0 760 320" width="760" height="320" role="img" aria-label="Full mesh OSPF problem on a multi-access switch without DR and BDR">
+              <defs>
+                <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#991b1b"/>
+                </marker>
+              </defs>
+              <!-- Background label -->
+              <text x="380" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#000000">Without DR/BDR: Full-Mesh Adjacencies &amp; Redundant Flooding</text>
+              <text x="380" y="42" text-anchor="middle" font-size="12" fill="#4b5563">Subnet 192.168.1.0/24 &bull; Every router exchanges full LSDB with every other router</text>
+
+              <!-- Logical full mesh dashed lines -->
+              <line x1="150" y1="95" x2="610" y2="95" stroke="#991b1b" stroke-width="1.6" stroke-dasharray="5,4"/>
+              <line x1="150" y1="245" x2="610" y2="245" stroke="#991b1b" stroke-width="1.6" stroke-dasharray="5,4"/>
+              <line x1="150" y1="95" x2="150" y2="245" stroke="#991b1b" stroke-width="1.6" stroke-dasharray="5,4"/>
+              <line x1="610" y1="95" x2="610" y2="245" stroke="#991b1b" stroke-width="1.6" stroke-dasharray="5,4"/>
+              <line x1="150" y1="95" x2="610" y2="245" stroke="#991b1b" stroke-width="1.4" stroke-dasharray="5,4" opacity="0.7"/>
+              <line x1="610" y1="95" x2="150" y2="245" stroke="#991b1b" stroke-width="1.4" stroke-dasharray="5,4" opacity="0.7"/>
+
+              <!-- Physical Ethernet links to switch -->
+              <line x1="185" y1="108" x2="340" y2="165" stroke="#111111" stroke-width="2.2"/>
+              <line x1="575" y1="108" x2="420" y2="165" stroke="#111111" stroke-width="2.2"/>
+              <line x1="185" y1="232" x2="340" y2="180" stroke="#111111" stroke-width="2.2"/>
+              <line x1="575" y1="232" x2="420" y2="180" stroke="#111111" stroke-width="2.2"/>
+
+              <!-- Central Switch -->
+              <rect x="330" y="148" width="100" height="46" rx="6" fill="#f3f4f6" stroke="#111111" stroke-width="2"/>
+              <text x="380" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">SW1</text>
+              <text x="380" y="185" text-anchor="middle" font-size="10.5" fill="#374151">L2 Switch</text>
+
+              <!-- R1 -->
+              <rect x="95" y="70" width="110" height="50" rx="8" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+              <text x="150" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">R1</text>
+              <text x="150" y="109" text-anchor="middle" font-size="11" fill="#374151">1.1.1.1 &bull; .1</text>
+
+              <!-- R2 -->
+              <rect x="555" y="70" width="110" height="50" rx="8" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+              <text x="610" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">R2</text>
+              <text x="610" y="109" text-anchor="middle" font-size="11" fill="#374151">2.2.2.2 &bull; .2</text>
+
+              <!-- New prefix on R2 -->
+              <rect x="615" y="28" width="130" height="30" rx="4" fill="#fef2f2" stroke="#991b1b" stroke-width="1.4"/>
+              <text x="680" y="47" text-anchor="middle" font-size="11" font-weight="600" fill="#7f1d1d">+ 20.1.1.0/24 (New)</text>
+              <line x1="640" y1="58" x2="625" y2="70" stroke="#991b1b" stroke-width="1.6"/>
+
+              <!-- R3 -->
+              <rect x="95" y="220" width="110" height="50" rx="8" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+              <text x="150" y="242" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">R3</text>
+              <text x="150" y="259" text-anchor="middle" font-size="11" fill="#374151">3.3.3.3 &bull; .3</text>
+
+              <!-- R4 -->
+              <rect x="555" y="220" width="110" height="50" rx="8" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+              <text x="610" y="242" text-anchor="middle" font-size="13" font-weight="700" fill="#000000">R4</text>
+              <text x="610" y="259" text-anchor="middle" font-size="11" fill="#374151">4.4.4.4 &bull; .4</text>
+
+              <!-- Legend -->
+              <line x1="115" y1="298" x2="155" y2="298" stroke="#111111" stroke-width="2.2"/>
+              <text x="163" y="302" font-size="11" fill="#111111">Physical Ethernet link</text>
+
+              <line x1="330" y1="298" x2="370" y2="298" stroke="#991b1b" stroke-width="1.6" stroke-dasharray="5,4"/>
+              <text x="378" y="302" font-size="11" fill="#7f1d1d">Logical Full adjacency (6 unique pairs / 12 neighbor entries)</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Figure 1:</strong> On a shared Ethernet switch, each router has 3 neighbors. Without a DR/BDR, all routers form full adjacencies with one another and repeatedly re-flood identical LSAs across the same segment.
+          </div>
+        </div>
+
+        <div class="callout callout-info">
+          <p class="callout-title">Important Counting Note: &ldquo;12 Neighborships&rdquo; vs. 6 Unique Full Adjacencies</p>
+          <p>
+            You will often hear instructors say that 4 routers in a full mesh create <strong>12 neighborships</strong>:
+            each of the 4 routers maintains 3 neighbor table entries (<code>4 &times; 3 = 12</code> <em>directional</em> neighbor entries,
+            formula <span class="formula">N &times; (N &minus; 1)</span>). In standard networking exams and RFC calculations,
+            we count each bidirectional peering link <strong>once</strong>, giving <strong>6 unique full adjacencies</strong>:
+            <span class="formula">N &times; (N &minus; 1) / 2</span> = <code>4 &times; 3 / 2 = 6</code>.
+            Both numbers measure the same quadratic growth problem&mdash;doubling routers nearly quadruples adjacency overhead!
+          </p>
+        </div>
+
+        <h3>What Happens During a Topology Change Without DR/BDR?</h3>
+        <p>
+          Suppose all four routers initially share R2&rsquo;s Type 1 LSA with <strong>sequence number 1</strong>.
+          Now you add a new network (<code>20.1.1.0/24</code>) on R2 and advertise it into OSPF:
+        </p>
+        <ol>
+          <li>R2 updates its own Type 1 LSA to include <code>20.1.1.0/24</code> alongside its existing <code>192.168.1.0/24</code> Ethernet link (default cost 10 on 10 Mbps Ethernet), and increments the sequence number from <strong>1 to 2</strong>.</li>
+          <li>R2 multicasts this updated LSA to the switch. The switch duplicates it out all three other ports to <strong>R1, R3, and R4</strong>.</li>
+          <li>R1, R3, and R4 compare sequence number <strong>2</strong> against their stored sequence number <strong>1</strong>. Because 2 is newer, all three update their LSDB.</li>
+          <li>Because every router treats all other routers as independent full neighbors, <strong>each of R1, R3, and R4 feels obligated to re-flood sequence number 2</strong> to its remaining neighbors across the very same switch!</li>
+          <li>The switch copies every re-flooded multicast frame to every other router again. All recipients already hold sequence number 2, so they inspect and <strong>discard the duplicates</strong>&mdash;wasting CPU cycles and segment bandwidth.</li>
+        </ol>
+        <p>
+          With 4 routers this is already messy; with 20 or 50 routers on a data-center VLAN or campus core switch,
+          the adjacency table and duplicate LSA flooding storm become severe.
+        </p>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section id="adjacency-math">
+        <h2>3. Interactive Adjacency Scaling Calculator</h2>
+        <p>
+          Use the slider below to see how rapidly OSPF full adjacencies explode on a multi-access segment as the number
+          of routers (<code>N</code>) grows, and how dramatically DR/BDR election reduces that overhead from
+          quadratic growth <code>O(N&sup2;)</code> to linear growth <code>O(N)</code>.
+        </p>
+
+        <div class="lab-panel">
+          <div class="lab-panel-header">
+            <span class="lab-panel-title">Adjacency Overhead Calculator (Multi-Access Segment)</span>
+            <label for="routerCountSlider" style="font-size:0.9rem; font-weight:600;">
+              Routers (N): <span id="routerCountVal" style="color:#0f3d75; font-size:1.05rem;">4</span>
+            </label>
+          </div>
+          <div class="lab-panel-body">
+            <input type="range" id="routerCountSlider" min="2" max="20" value="4" style="width:100%; accent-color:#0f3d75; margin-bottom:12px;">
+            <div class="stat-grid">
+              <div class="stat-box">
+                <div class="stat-value" id="statFullUnique">6</div>
+                <div class="stat-label">No DR/BDR: Unique<br><code>N(N&minus;1)/2</code></div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-value" id="statFullDir">12</div>
+                <div class="stat-label">No DR/BDR: Directional<br><code>N(N&minus;1)</code></div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-value" id="statDrBdr">5</div>
+                <div class="stat-label">With DR + BDR<br><code>2N &minus; 3</code> (unique)</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-value" id="statDrOnly">3</div>
+                <div class="stat-label">DR Only (no BDR)<br><code>N &minus; 1</code> (unique)</div>
+              </div>
+            </div>
+            <div class="diagram-stage" style="padding:8px 0 0;">
+              <svg id="adjChartSvg" viewBox="0 0 680 140" width="680" height="140" role="img" aria-label="Comparison bar chart of OSPF full adjacencies"></svg>
+            </div>
+            <p id="adjSummary" style="margin:10px 0 0; font-size:0.9rem; color:#374151;"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section id="dr-bdr">
+        <h2>4. DR and BDR Election Rules</h2>
+        <p>
+          To solve both full-mesh adjacencies and excessive flooding on multi-access segments (such as Broadcast Ethernet
+          and Non-Broadcast Multi-Access / NBMA networks), OSPF elects two special roles <strong>per multi-access interface/segment</strong>:
+        </p>
+        <ul>
+          <li><strong>DR (Designated Router):</strong> The single central point that forms FULL adjacencies with all routers on the segment, floods updates to all routers, and generates the <strong>Type 2 Network LSA</strong>.</li>
+          <li><strong>BDR (Backup Designated Router):</strong> A hot standby router that also forms FULL adjacencies with all routers on the segment and listens on <code>224.0.0.6</code>, ready to immediately take over as DR if the DR fails.</li>
+          <li><strong>DRother:</strong> Every remaining router on the segment. DRothers form FULL adjacencies only with the DR and BDR, and stay in the <strong>2-Way</strong> state with other DRothers.</li>
+        </ul>
+
+        <h3>Per-Interface Election Criteria (In Exact Order)</h3>
+        <p>
+          Note carefully: a <em>router</em> does not become DR globally across the entire network.
+          <strong>A specific router interface on that multi-access segment</strong> becomes DR, BDR, or DRother.
+          A router connected to two Ethernet switches could be DR on Switch A and DRother on Switch B.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Priority Order</th>
+                <th>Criteria</th>
+                <th>Details &amp; Defaults</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1st</strong></td>
+                <td><strong>Existing DR / BDR</strong><br>(Non-Preemption)</td>
+                <td>If a DR or BDR already exists on the segment, newly joining routers <em>do not</em> preempt it&mdash;even with a higher priority or Router ID.</td>
+              </tr>
+              <tr>
+                <td><strong>2nd</strong></td>
+                <td><strong>Highest Interface Priority</strong></td>
+                <td>Advertised in OSPF Hello packets. Range: <strong>0 to 255</strong>. Default on Ethernet: <strong>1</strong>. A router with priority <strong>0</strong> is <strong>ineligible</strong> and can never become DR or BDR.</td>
+              </tr>
+              <tr>
+                <td><strong>3rd</strong></td>
+                <td><strong>Highest Router ID (RID)</strong></td>
+                <td>Tie-breaker if priorities are equal. Chosen in standard OSPF order: manually configured <code>router-id</code> &rarr; highest active Loopback IP &rarr; highest active physical interface IP.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-good">
+          <p class="callout-title">Example Using Our 4-Router Topology (Simultaneous Boot)</p>
+          <p>
+            If R1, R2, R3, and R4 all keep the default Ethernet priority of <strong>1</strong> and boot within the same
+            40-second Wait timer:
+            priority ties on all four routers, so OSPF compares Router IDs.
+            <strong>R4 (<code>4.4.4.4</code>)</strong> becomes <strong>DR</strong>,
+            <strong>R3 (<code>3.3.3.3</code>)</strong> becomes <strong>BDR</strong>, and
+            <strong>R1 (<code>1.1.1.1</code>)</strong> and <strong>R2 (<code>2.2.2.2</code>)</strong> become <strong>DRother</strong>.
+          </p>
+        </div>
+
+        <p>
+          <strong>Subtle RFC 2328 Detail (BDR Elected First):</strong>
+          Internally, the OSPF election algorithm actually selects the <strong>BDR first</strong> from eligible routers
+          that haven&rsquo;t declared themselves DR, and then selects the DR (if no router already claims to be DR,
+          the newly selected BDR is promoted to DR and a second pass picks a new BDR). This guarantees smooth failover
+          when a DR disappears.
+        </p>
+      </section>
+
+      <!-- SECTION 5 -->
+      <section id="states">
+        <h2>5. OSPF Neighbor States &amp; Where DR/BDR Election Happens</h2>
+        <p>
+          DR and BDR election does <strong>not</strong> wait until database exchange finishes&mdash;it occurs in the
+          <strong>2-Way state</strong>, right after bidirectional communication is confirmed and <em>before</em>
+          routers begin exchanging Database Descriptions (DBDs) in ExStart.
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-stage">
+            <svg viewBox="0 0 760 155" width="760" height="155" role="img" aria-label="OSPF Neighbor State Machine highlighting DR and BDR election in 2-Way state">
+              <defs>
+                <marker id="arrBlk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#111111"/>
+                </marker>
+              </defs>
+              <!-- Boxes -->
+              <rect x="12" y="42" width="76" height="44" rx="5" fill="#f3f4f6" stroke="#111111" stroke-width="1.6"/>
+              <text x="50" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#000">Down</text>
+
+              <line x1="88" y1="64" x2="108" y2="64" stroke="#111111" stroke-width="1.6" marker-end="url(#arrBlk)"/>
+
+              <rect x="110" y="42" width="76" height="44" rx="5" fill="#f3f4f6" stroke="#111111" stroke-width="1.6"/>
+              <text x="148" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#000">Init</text>
+
+              <line x1="186" y1="64" x2="206" y2="64" stroke="#111111" stroke-width="1.6" marker-end="url(#arrBlk)"/>
+
+              <rect x="208" y="34" width="106" height="60" rx="6" fill="#eef4fb" stroke="#0f3d75" stroke-width="2.4"/>
+              <text x="261" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="#0f3d75">2-Way</text>
+              <text x="261" y="76" text-anchor="middle" font-size="10" font-weight="600" fill="#0f3d75">DR/BDR Election</text>
+
+              <line x1="314" y1="64" x2="340" y2="64" stroke="#111111" stroke-width="1.6" marker-end="url(#arrBlk)"/>
+
+              <rect x="342" y="42" width="84" height="44" rx="5" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+              <text x="384" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#000">ExStart</text>
+
+              <line x1="426" y1="64" x2="446" y2="64" stroke="#111111" stroke-width="1.6" marker-end="url(#arrBlk)"/>
+
+              <rect x="448" y="42" width="90" height="44" rx="5" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+              <text x="493" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#000">Exchange</text>
+
+              <line x1="538" y1="64" x2="558" y2="64" stroke="#111111" stroke-width="1.6" marker-end="url(#arrBlk)"/>
+
+              <rect x="560" y="42" width="84" height="44" rx="5" fill="#ffffff" stroke="#111111" stroke-width="1.6"/>
+              <text x="602" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#000">Loading</text>
+
+              <line x1="644" y1="64" x2="664" y2="64" stroke="#111111" stroke-width="1.6" marker-end="url(#arrBlk)"/>
+
+              <rect x="666" y="42" width="80" height="44" rx="5" fill="#ecfdf5" stroke="#14532d" stroke-width="2.2"/>
+              <text x="706" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#14532d">Full</text>
+
+              <!-- Bracket notes -->
+              <path d="M 261 98 L 261 118" stroke="#7f1d1d" stroke-width="1.6"/>
+              <text x="261" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">DRother &harr; DRother STOP here (No DB exchange)</text>
+
+              <path d="M 342 22 L 746 22" stroke="#14532d" stroke-width="1.8"/>
+              <line x1="342" y1="22" x2="342" y2="30" stroke="#14532d" stroke-width="1.8"/>
+              <line x1="746" y1="22" x2="746" y2="30" stroke="#14532d" stroke-width="1.8"/>
+              <text x="544" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="#14532d">DRother &harr; DR, DRother &harr; BDR, and DR &harr; BDR proceed to FULL</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Figure 2:</strong> Two DRothers remain healthy neighbors in the <strong>2-Way</strong> state (<code>2WAY/DROTHER</code>). Seeing <code>2-Way</code> between two DRothers is <strong>completely normal</strong> and indicates DR/BDR optimization is working properly.
+          </div>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-stage">
+            <svg viewBox="0 0 760 280" width="760" height="280" role="img" aria-label="DR and BDR adjacency diagram showing FULL and 2-Way relationships">
+              <text x="380" y="24" text-anchor="middle" font-size="14" font-weight="700" fill="#000">With DR (R4) &amp; BDR (R3): Reduced Full Adjacencies</text>
+              <text x="380" y="42" text-anchor="middle" font-size="12" fill="#4b5563">5 unique FULL adjacencies instead of 6 &bull; On 10 routers: 17 instead of 45!</text>
+
+              <!-- 2-Way line between R1 and R2 -->
+              <line x1="205" y1="95" x2="555" y2="95" stroke="#6b7280" stroke-width="2" stroke-dasharray="6,5"/>
+              <rect x="330" y="79" width="100" height="22" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1"/>
+              <text x="380" y="94" text-anchor="middle" font-size="10.5" font-weight="700" fill="#374151">2-WAY (No DB)</text>
+
+              <!-- FULL lines -->
+              <line x1="150" y1="120" x2="150" y2="200" stroke="#14532d" stroke-width="3"/>
+              <line x1="195" y1="120" x2="565" y2="205" stroke="#0f3d75" stroke-width="3"/>
+              <line x1="610" y1="120" x2="610" y2="200" stroke="#0f3d75" stroke-width="3"/>
+              <line x1="565" y1="120" x2="195" y2="205" stroke="#14532d" stroke-width="3"/>
+              <line x1="205" y1="225" x2="555" y2="225" stroke="#111111" stroke-width="3.2"/>
+
+              <!-- Labels on FULL lines -->
+              <rect x="108" y="150" width="84" height="19" rx="3" fill="#ecfdf5" stroke="#14532d" stroke-width="1"/>
+              <text x="150" y="163" text-anchor="middle" font-size="10" font-weight="700" fill="#14532d">FULL/BDR</text>
+
+              <rect x="570" y="150" width="80" height="19" rx="3" fill="#eef4fb" stroke="#0f3d75" stroke-width="1"/>
+              <text x="610" y="163" text-anchor="middle" font-size="10" font-weight="700" fill="#0f3d75">FULL/DR</text>
+
+              <rect x="332" y="215" width="96" height="20" rx="3" fill="#f3f4f6" stroke="#111111" stroke-width="1"/>
+              <text x="380" y="229" text-anchor="middle" font-size="10.5" font-weight="700" fill="#000">FULL (DR &harr; BDR)</text>
+
+              <!-- R1 -->
+              <rect x="95" y="70" width="110" height="50" rx="8" fill="#ffffff" stroke="#374151" stroke-width="2"/>
+              <text x="150" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#000">R1 (DRother)</text>
+              <text x="150" y="109" text-anchor="middle" font-size="11" fill="#374151">1.1.1.1 &bull; Prio 1</text>
+
+              <!-- R2 -->
+              <rect x="555" y="70" width="110" height="50" rx="8" fill="#ffffff" stroke="#374151" stroke-width="2"/>
+              <text x="610" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#000">R2 (DRother)</text>
+              <text x="610" y="109" text-anchor="middle" font-size="11" fill="#374151">2.2.2.2 &bull; Prio 1</text>
+
+              <!-- R3 BDR -->
+              <rect x="95" y="200" width="110" height="50" rx="8" fill="#ecfdf5" stroke="#14532d" stroke-width="2.5"/>
+              <text x="150" y="222" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">R3 (BDR)</text>
+              <text x="150" y="239" text-anchor="middle" font-size="11" fill="#14532d">3.3.3.3 &bull; Prio 1</text>
+
+              <!-- R4 DR -->
+              <rect x="555" y="200" width="110" height="50" rx="8" fill="#eef4fb" stroke="#0f3d75" stroke-width="2.5"/>
+              <text x="610" y="222" text-anchor="middle" font-size="13" font-weight="700" fill="#0f3d75">R4 (DR)</text>
+              <text x="610" y="239" text-anchor="middle" font-size="11" fill="#0f3d75">4.4.4.4 &bull; Prio 1</text>
+
+              <!-- Note at bottom -->
+              <text x="380" y="270" text-anchor="middle" font-size="11" fill="#4b5563">Note: All four routers are still physically connected through SW1 (192.168.1.0/24). Lines above represent logical OSPF states.</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Figure 3:</strong> Logical adjacency relationships after DR/BDR election. Every DRother forms FULL adjacency with both DR and BDR, while DRothers remain in 2-Way state with each other.
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Neighbor Relationship</th>
+                <th>OSPF State</th>
+                <th>Exchanges LSDB?</th>
+                <th>Output on <code>show ip ospf neighbor</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>DRother &harr; DR</td>
+                <td><strong>FULL</strong></td>
+                <td>Yes</td>
+                <td><code>FULL/DR</code></td>
+              </tr>
+              <tr>
+                <td>DRother &harr; BDR</td>
+                <td><strong>FULL</strong></td>
+                <td>Yes</td>
+                <td><code>FULL/BDR</code></td>
+              </tr>
+              <tr>
+                <td>DR &harr; BDR</td>
+                <td><strong>FULL</strong></td>
+                <td>Yes</td>
+                <td><code>FULL/BDR</code> (on DR) &bull; <code>FULL/DR</code> (on BDR)</td>
+              </tr>
+              <tr>
+                <td>DRother &harr; DRother</td>
+                <td><strong>2-Way</strong></td>
+                <td>No (Hellos only)</td>
+                <td><code>2WAY/DROTHER</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 6 -->
+      <section id="wait-timer">
+        <h2>6. The Wait Timer &amp; Non-Preemptive Behavior</h2>
+        <p>
+          A very common surprise in the lab is enabling OSPF on R1 first, configuring R2, R3, and R4 a minute later,
+          and discovering that <strong>R1 (<code>1.1.1.1</code>) is the DR instead of R4 (<code>4.4.4.4</code>)!</strong>
+        </p>
+        <p>
+          Why does that happen? Because of two essential OSPF rules:
+        </p>
+        <ol>
+          <li>
+            <strong>The Wait Timer:</strong> As soon as OSPF is enabled on a multi-access interface, the router enters
+            the <code>Waiting</code> state and starts its <strong>Wait timer</strong>, which is always automatically
+            equal to the <strong>Dead interval</strong> (default <strong>40 seconds</strong> on Ethernet broadcast links;
+            it cannot be configured independently). During those 40 seconds, the router listens for Hello packets
+            identifying an existing DR/BDR.
+            <ul>
+              <li>If it hears a Hello claiming a DR or BDR before the timer expires, it exits Waiting immediately and runs the election without waiting the full 40 seconds.</li>
+              <li>If <strong>40 seconds expire</strong> with no other router advertising itself as DR or BDR, the router elects <strong>itself as DR</strong>.</li>
+            </ul>
+          </li>
+          <li>
+            <strong>Non-Preemption:</strong> Once a DR and BDR have been elected on a segment, a newly arriving router
+            with a higher priority or higher Router ID <strong>does not take over</strong>. The existing DR remains DR
+            until it goes down (or OSPF is cleared/reset with <code>clear ip ospf process</code>).
+          </li>
+        </ol>
+
+        <div class="lab-panel">
+          <div class="lab-panel-header">
+            <span class="lab-panel-title">Interactive Wait Timer Demo (Fast-Forwarded 40s Window)</span>
+            <span id="waitTimerStatus" class="badge badge-other">Idle</span>
+          </div>
+          <div class="lab-panel-body">
+            <p style="font-size:0.92rem; margin-bottom:10px;">
+              Start OSPF on <strong>R1 (<code>1.1.1.1</code>)</strong>. Try letting the 40-second Wait timer finish before starting R2 (<code>2.2.2.2</code>),
+              or reset and start R2 <em>before</em> the timer expires to watch the difference!
+            </p>
+            <div class="controls-row">
+              <button type="button" class="btn btn-primary btn-sm" id="wtStartR1">1. Enable OSPF on R1</button>
+              <button type="button" class="btn btn-sm" id="wtStartR2" disabled>2. Enable OSPF on R2 (Higher RID)</button>
+              <button type="button" class="btn btn-sm" id="wtReset">Reset</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600;">
+              <span>R1 Wait Timer (equals Dead interval = 40s)</span>
+              <span id="wtClock">40s remaining</span>
+            </div>
+            <div class="timer-track"><div class="timer-fill" id="wtBar"></div></div>
+            <div class="step-log" id="wtLog">Click &ldquo;1. Enable OSPF on R1&rdquo; to begin the lab observation.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 7 -->
+      <section id="failover">
+        <h2>7. DR Failover &amp; Recovery Sequence</h2>
+        <p>
+          Now trace the exact failover sequence demonstrated in the lab when R1 started first and became DR,
+          R2 started second and became BDR, and R3 and R4 joined later as DRothers:
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-stage">
+            <svg viewBox="0 0 760 225" width="760" height="225" role="img" aria-label="Three-stage DR failover and recovery diagram">
+              <!-- Stage 1 -->
+              <rect x="10" y="14" width="230" height="196" rx="6" fill="#f8f9fa" stroke="#d1d5db" stroke-width="1.5"/>
+              <text x="125" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#000">Stage A: Sequential Boot</text>
+              <rect x="28" y="52" width="194" height="32" rx="4" fill="#eef4fb" stroke="#0f3d75" stroke-width="1.8"/>
+              <text x="125" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f3d75">R1 (1.1.1.1) &rarr; DR</text>
+              <rect x="28" y="92" width="194" height="32" rx="4" fill="#ecfdf5" stroke="#14532d" stroke-width="1.8"/>
+              <text x="125" y="112" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">R2 (2.2.2.2) &rarr; BDR</text>
+              <rect x="28" y="132" width="194" height="28" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+              <text x="125" y="150" text-anchor="middle" font-size="11" fill="#111">R3 (3.3.3.3) &rarr; DRother</text>
+              <rect x="28" y="166" width="194" height="28" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+              <text x="125" y="184" text-anchor="middle" font-size="11" fill="#111">R4 (4.4.4.4) &rarr; DRother</text>
+
+              <!-- Arrow A->B -->
+              <text x="252" y="116" text-anchor="middle" font-size="20" font-weight="700" fill="#111">&rarr;</text>
+
+              <!-- Stage 2 -->
+              <rect x="265" y="14" width="230" height="196" rx="6" fill="#f8f9fa" stroke="#d1d5db" stroke-width="1.5"/>
+              <text x="380" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#000">Stage B: R1 Goes Down (40s)</text>
+              <rect x="283" y="52" width="194" height="32" rx="4" fill="#fef2f2" stroke="#991b1b" stroke-width="1.6" stroke-dasharray="4,3"/>
+              <text x="380" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7f1d1d">R1 &rarr; DOWN (Dead Timer)</text>
+              <rect x="283" y="92" width="194" height="32" rx="4" fill="#eef4fb" stroke="#0f3d75" stroke-width="1.8"/>
+              <text x="380" y="112" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f3d75">R2 &rarr; Promoted to DR</text>
+              <rect x="283" y="132" width="194" height="28" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+              <text x="380" y="150" text-anchor="middle" font-size="11" fill="#111">R3 &rarr; DRother</text>
+              <rect x="283" y="166" width="194" height="28" rx="4" fill="#ecfdf5" stroke="#14532d" stroke-width="1.8"/>
+              <text x="380" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">R4 &rarr; Elected BDR (RID)</text>
+
+              <!-- Arrow B->C -->
+              <text x="507" y="116" text-anchor="middle" font-size="20" font-weight="700" fill="#111">&rarr;</text>
+
+              <!-- Stage 3 -->
+              <rect x="520" y="14" width="230" height="196" rx="6" fill="#f8f9fa" stroke="#d1d5db" stroke-width="1.5"/>
+              <text x="635" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#000">Stage C: R1 Recovers</text>
+              <rect x="538" y="52" width="194" height="32" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+              <text x="635" y="72" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111">R1 &rarr; DRother (No Preempt)</text>
+              <rect x="538" y="92" width="194" height="32" rx="4" fill="#eef4fb" stroke="#0f3d75" stroke-width="1.8"/>
+              <text x="635" y="112" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f3d75">R2 &rarr; Stays DR</text>
+              <rect x="538" y="132" width="194" height="28" rx="4" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+              <text x="635" y="150" text-anchor="middle" font-size="11" fill="#111">R3 &rarr; DRother</text>
+              <rect x="538" y="166" width="194" height="28" rx="4" fill="#ecfdf5" stroke="#14532d" stroke-width="1.8"/>
+              <text x="635" y="184" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14532d">R4 &rarr; Stays BDR</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Figure 4:</strong> If R2 later fails as well, R4 promotes to DR and R3 wins the new BDR election. When R2 comes back up, it rejoins as DRother because DR/BDR election is non-preemptive.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 8 -->
+      <section id="election-sim">
+        <h2>8. Interactive DR/BDR Election &amp; Failover Simulator</h2>
+        <p>
+          Experiment with priorities (including setting priority <strong>0</strong> to exclude routers), Router IDs,
+          DR failures, and recoveries. Every rule follows RFC 2328 non-preemptive behavior.
+        </p>
+
+        <div class="lab-panel">
+          <div class="lab-panel-header">
+            <span class="lab-panel-title">DR/BDR Election Workbench</span>
+            <span id="simModeLabel" class="badge badge-other">Active</span>
+          </div>
+          <div class="lab-panel-body">
+            <div class="controls-row">
+              <button type="button" class="btn btn-primary btn-sm" id="simFreshElect">Run Fresh Election (Reset Process)</button>
+              <button type="button" class="btn btn-sm" id="simKillDr">Fail Current DR</button>
+              <button type="button" class="btn btn-sm" id="simSetOnlyR4">Lab Preset: R1&ndash;R3 Prio 0 (R4 DR Only)</button>
+              <button type="button" class="btn btn-sm" id="simDefaults">Reset Defaults</button>
+            </div>
+            <div class="router-grid" id="routerCards"></div>
+            <div class="step-log" id="simLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 9 -->
+      <section id="flooding">
+        <h2>9. Multicast Addresses &amp; Controlled Flooding</h2>
+        <p>
+          Reducing full adjacencies is only half the victory. The other half is how OSPF separates traffic between
+          <strong>DRothers</strong> and the <strong>DR/BDR</strong> using two reserved link-local multicast IPv4 addresses:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Multicast IP</th>
+                <th>Reserved Name</th>
+                <th>Who Listens?</th>
+                <th>Typical Packets Sent Here</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>224.0.0.5</code></td>
+                <td><strong>AllSPFRouters</strong></td>
+                <td><strong>All</strong> OSPF routers (DR, BDR, DRother)</td>
+                <td>Hello packets; LSUs flooded <em>from</em> the DR to all routers on the segment.</td>
+              </tr>
+              <tr>
+                <td><code>224.0.0.6</code></td>
+                <td><strong>AllDRouters</strong></td>
+                <td><strong>Only DR and BDR</strong> (DRothers ignore it)</td>
+                <td>LSUs and LSAcks sent <em>from</em> DRothers to the DR/BDR.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-warn">
+          <p class="callout-title">Lab Setup vs. Production Best Practice (Priority 0)</p>
+          <p>
+            To clearly isolate DR flooding in Wireshark, the lab sets <code>ip ospf priority 0</code> on R1, R2, and R3
+            so that <strong>only R4 is DR</strong> and <strong>no BDR exists</strong> (only <code>3</code> full adjacencies).
+            While ideal for learning how <code>224.0.0.6</code> works, in <strong>production networks</strong> you should
+            normally keep a <strong>BDR</strong> active for redundancy. When a BDR exists, it also listens on
+            <code>224.0.0.6</code> as a backup (the DR still performs the flooding to <code>224.0.0.5</code>).
+          </p>
+        </div>
+
+        <h3>Exact Wireshark Packet Trace When R2 Adds <code>20.1.1.0/24</code></h3>
+        <p>
+          With R4 as the sole DR and R1, R2, R3 configured with priority 0 (<code>DRother</code>), R2 starts with
+          its own Type 1 LSA at <strong>sequence number 6</strong> (1 link). Now we create <code>Loopback1</code>
+          (<code>20.1.1.1/24</code>) on R2:
+        </p>
+        <ol>
+          <li>R2 increments its Type 1 LSA sequence number from <strong>6 &rarr; 7</strong> (now showing 2 links).</li>
+          <li>R2 sends an <strong>LSU</strong> (Source: <code>192.168.1.2</code>, Destination: <code>224.0.0.6</code>). The Layer 2 switch floods the multicast frame out all ports, so Wireshark captures on R1, R3, and R4 all see the frame arrive&mdash;<strong>however, R1 and R3 discard it</strong> because they are not listening on <code>224.0.0.6</code>.</li>
+          <li><strong>R4 (DR) accepts</strong> the LSU on <code>224.0.0.6</code> and updates R2&rsquo;s Type 1 LSA in its LSDB to sequence number <strong>7</strong> (2 links).</li>
+          <li>R4 (DR) floods the updated Type 1 LSA out to all routers (Source: <code>192.168.1.4</code>, Destination: <code>224.0.0.5</code>). The switch sends a copy to R1, R2, and R3.</li>
+          <li><strong>R1 and R3 accept</strong> the update (their LSDB moves from seq 6 &rarr; 7) and each sends an <strong>LSAck</strong> to <code>224.0.0.6</code> (Sources: <code>.1</code> and <code>.3</code>). Only R4 accepts those acknowledgements.</li>
+          <li><strong>R2 discards</strong> the echo from R4 because R2 already holds its own Type 1 LSA at sequence number <strong>7</strong>&mdash;and R2 does <em>not</em> send an LSAck back to R4.</li>
+          <li>Crucially, neither R1 nor R3 re-floods the update to each other because they are only in <code>2-Way</code> state!</li>
+        </ol>
+      </section>
+
+      <!-- SECTION 10 -->
+      <section id="flood-sim">
+        <h2>10. Interactive Multi-Access Flooding Visualizer</h2>
+        <p>
+          Step through the exact packet flow when R2 adds <code>20.1.1.0/24</code> (Type 1 LSA updates from
+          <code>seq 6</code> to <code>seq 7</code>) and compare DR-controlled flooding (<code>224.0.0.6</code> &rarr;
+          <code>224.0.0.5</code>) against chaotic flooding without a DR.
+        </p>
+
+        <div class="lab-panel">
+          <div class="lab-panel-header">
+            <span class="lab-panel-title">Packet-by-Packet Flooding Animation (Wireshark Trace Model)</span>
+            <div class="tab-bar" style="margin:0;">
+              <button type="button" class="btn btn-sm btn-active" id="floodModeDr">With DR (R4) Only</button>
+              <button type="button" class="btn btn-sm" id="floodModeNoDr">Without DR/BDR</button>
+            </div>
+          </div>
+          <div class="lab-panel-body">
+            <div class="controls-row">
+              <button type="button" class="btn btn-sm" id="floodPrev">&larr; Previous Step</button>
+              <button type="button" class="btn btn-primary btn-sm" id="floodNext">Next Step &rarr;</button>
+              <button type="button" class="btn btn-sm" id="floodReset">Reset</button>
+              <span id="floodStepBadge" style="font-size:0.86rem; font-weight:700; margin-left:auto;">Step 0 / 5</span>
+            </div>
+            <div class="diagram-stage" style="border:1px solid #e5e7eb; border-radius:6px;">
+              <svg id="floodSvg" viewBox="0 0 760 300" width="760" height="300" role="img" aria-label="Interactive OSPF flooding diagram"></svg>
+            </div>
+            <div class="step-log" id="floodLog"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 11 -->
+      <section id="type2-lsa">
+        <h2>11. Type 2 LSA (Network LSA) in Complete Detail</h2>
+        <p>
+          Now everything fits together. Once the DR is elected and full adjacencies are established on a multi-access
+          segment, <strong>the DR generates exactly one Type 2 LSA (Network LSA) for that segment</strong>.
+          Its job is to represent the shared Ethernet segment itself as a pseudo-node in the OSPF Shortest Path First (SPF) tree,
+          listing the subnet mask and every router attached to that segment.
+        </p>
+
+        <h3>Anatomy of a Type 2 Network LSA</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>LSA Field</th>
+                <th>Value in Our Topology</th>
+                <th>Technical Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>LS Type</strong></td>
+                <td><code>2</code> (Network LSA)</td>
+                <td>Identifies this as a Network LSA describing a multi-access transit segment.</td>
+              </tr>
+              <tr>
+                <td><strong>Link State ID (LS ID)</strong></td>
+                <td><code>192.168.1.4</code></td>
+                <td><strong>The IP address of the DR&rsquo;s interface</strong> on the multi-access segment&mdash;<em>not</em> the DR&rsquo;s Router ID! (Because the link/interface itself plays the DR role.)</td>
+              </tr>
+              <tr>
+                <td><strong>Advertising Router</strong></td>
+                <td><code>4.4.4.4</code></td>
+                <td>The <strong>Router ID</strong> of the DR that originated this Type 2 LSA.</td>
+              </tr>
+              <tr>
+                <td><strong>Network Mask</strong></td>
+                <td><code>255.255.255.0</code> (<code>/24</code>)</td>
+                <td>The subnet mask used on the multi-access segment (combined with LS ID &rarr; <code>192.168.1.0/24</code>).</td>
+              </tr>
+              <tr>
+                <td><strong>Attached Routers</strong></td>
+                <td><code>1.1.1.1</code>, <code>2.2.2.2</code>, <code>3.3.3.3</code>, <code>4.4.4.4</code></td>
+                <td>Router IDs of all routers fully adjacent with the DR on that segment, <strong>including the DR itself</strong>.</td>
+              </tr>
+              <tr>
+                <td><strong>Flooding Scope</strong></td>
+                <td><strong>Intra-Area (Within Area)</strong></td>
+                <td>Flooded to <em>every</em> router in the same OSPF area (e.g., Area 0), even routers reached over serial links. Does <strong>not</strong> cross an ABR into another area.</td>
+              </tr>
+              <tr>
+                <td><strong>Who Generates It?</strong></td>
+                <td><strong>DR only</strong></td>
+                <td>Only the DR creates a Type 2 LSA, and only when at least one other router is fully adjacent with it on the segment.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-stage">
+            <svg viewBox="0 0 760 250" width="760" height="250" role="img" aria-label="Area-wide flooding scope of Type 2 LSA">
+              <!-- Area 0 box -->
+              <rect x="14" y="18" width="530" height="214" rx="10" fill="#eef4fb" stroke="#0f3d75" stroke-width="2"/>
+              <text x="30" y="42" font-size="13" font-weight="700" fill="#0f3d75">OSPF Area 0 (Type 2 LSA Flooded Throughout Area 0)</text>
+
+              <!-- Area 1 box -->
+              <rect x="576" y="18" width="170" height="214" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="2" stroke-dasharray="6,4"/>
+              <text x="661" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#374151">OSPF Area 1</text>
+              <text x="661" y="135" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">Type 2 LSA</text>
+              <text x="661" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">DOES NOT</text>
+              <text x="661" y="169" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">CROSS ABR</text>
+
+              <!-- Multi-access segment inside Area 0 -->
+              <rect x="140" y="114" width="84" height="36" rx="5" fill="#ffffff" stroke="#111111" stroke-width="1.8"/>
+              <text x="182" y="136" text-anchor="middle" font-size="11.5" font-weight="700">SW1 (.0/24)</text>
+
+              <line x1="100" y1="88" x2="146" y2="114" stroke="#111" stroke-width="1.8"/>
+              <line x1="100" y1="176" x2="146" y2="150" stroke="#111" stroke-width="1.8"/>
+              <line x1="258" y1="88" x2="218" y2="114" stroke="#111" stroke-width="1.8"/>
+              <line x1="258" y1="176" x2="218" y2="150" stroke="#111" stroke-width="1.8"/>
+
+              <!-- R1..R4 -->
+              <rect x="38" y="64" width="70" height="34" rx="5" fill="#fff" stroke="#111" stroke-width="1.6"/>
+              <text x="73" y="85" text-anchor="middle" font-size="11.5" font-weight="700">R1 (.1)</text>
+              <rect x="38" y="164" width="70" height="34" rx="5" fill="#fff" stroke="#111" stroke-width="1.6"/>
+              <text x="73" y="185" text-anchor="middle" font-size="11.5" font-weight="700">R3 (.3)</text>
+              <rect x="246" y="64" width="70" height="34" rx="5" fill="#fff" stroke="#111" stroke-width="1.6"/>
+              <text x="281" y="85" text-anchor="middle" font-size="11.5" font-weight="700">R2 (.2)</text>
+              <rect x="246" y="164" width="84" height="34" rx="5" fill="#0f3d75" stroke="#0f3d75" stroke-width="1.6"/>
+              <text x="288" y="185" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">R4 DR (.4)</text>
+
+              <!-- Serial link to R5 -->
+              <line x1="330" y1="181" x2="405" y2="132" stroke="#14532d" stroke-width="2.2"/>
+              <text x="366" y="176" font-size="10" font-weight="600" fill="#14532d">Serial</text>
+
+              <rect x="405" y="112" width="76" height="40" rx="5" fill="#ffffff" stroke="#111111" stroke-width="1.8"/>
+              <text x="443" y="131" text-anchor="middle" font-size="11.5" font-weight="700">R5</text>
+              <text x="443" y="145" text-anchor="middle" font-size="9.5" fill="#374151">Receives LSA2</text>
+
+              <!-- ABR -->
+              <line x1="481" y1="132" x2="522" y2="132" stroke="#111111" stroke-width="1.8"/>
+              <rect x="522" y="106" width="74" height="52" rx="6" fill="#fffbeb" stroke="#78350f" stroke-width="2"/>
+              <text x="559" y="129" text-anchor="middle" font-size="12" font-weight="700" fill="#78350f">ABR</text>
+              <text x="559" y="145" text-anchor="middle" font-size="9.5" fill="#78350f">Area Border</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Figure 5:</strong> Type 2 LSA generated by R4 (DR) floods to every router inside Area 0&mdash;including R5 over a serial link&mdash;so R5 can build an accurate SPF topology graph. It stops at the Area Border Router (ABR), which summarizes prefixes into Area 1 as Type 3 LSAs.
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 12 -->
+      <section id="type1-vs-type2">
+        <h2>12. Type 1 vs. Type 2 LSA: Serial vs. Ethernet Links</h2>
+        <p>
+          One of the most important conceptual distinctions in OSPF is <strong>where neighbor information lives</strong>
+          depending on the link type:
+        </p>
+
+        <div class="diagram-card">
+          <div class="diagram-stage">
+            <svg viewBox="0 0 760 220" width="760" height="220" role="img" aria-label="Comparison of Serial Point-to-Point Type 1 LSA versus Ethernet Broadcast Type 1 and Type 2 LSA">
+              <!-- Left: Serial -->
+              <rect x="14" y="14" width="352" height="192" rx="6" fill="#f8f9fa" stroke="#d1d5db" stroke-width="1.5"/>
+              <text x="190" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#000">Serial Link (Point-to-Point)</text>
+              <rect x="44" y="64" width="84" height="40" rx="6" fill="#fff" stroke="#111" stroke-width="1.8"/>
+              <text x="86" y="89" text-anchor="middle" font-size="12" font-weight="700">R1 (1.1.1.1)</text>
+              <line x1="128" y1="84" x2="252" y2="84" stroke="#111" stroke-width="2.5"/>
+              <text x="190" y="76" text-anchor="middle" font-size="10.5" fill="#374151">12.1.1.0/24 &bull; Cost 64</text>
+              <rect x="252" y="64" width="84" height="40" rx="6" fill="#fff" stroke="#111" stroke-width="1.8"/>
+              <text x="294" y="89" text-anchor="middle" font-size="12" font-weight="700">R2 (2.2.2.2)</text>
+
+              <rect x="34" y="122" width="312" height="68" rx="4" fill="#ffffff" stroke="#111111" stroke-width="1.2"/>
+              <text x="46" y="142" font-size="11" font-weight="700" fill="#000">No DR/BDR Election &bull; No Type 2 LSA</text>
+              <text x="46" y="160" font-size="10.8" fill="#374151">&bull; Type 1 LSA lists 1 Stub link (12.1.1.0/24, cost 64)</text>
+              <text x="46" y="177" font-size="10.8" fill="#374151">&bull; Type 1 LSA lists 1 P2P link to Neighbor 2.2.2.2</text>
+
+              <!-- Right: Ethernet -->
+              <rect x="394" y="14" width="352" height="192" rx="6" fill="#eef4fb" stroke="#0f3d75" stroke-width="1.5"/>
+              <text x="570" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#0f3d75">Ethernet Link (Broadcast Multi-Access)</text>
+              <rect x="424" y="64" width="80" height="40" rx="6" fill="#fff" stroke="#111" stroke-width="1.6"/>
+              <text x="464" y="89" text-anchor="middle" font-size="11.5" font-weight="700">R1 (DRother)</text>
+              <line x1="504" y1="84" x2="536" y2="84" stroke="#111" stroke-width="2"/>
+              <rect x="536" y="68" width="68" height="32" rx="4" fill="#f3f4f6" stroke="#111" stroke-width="1.6"/>
+              <text x="570" y="88" text-anchor="middle" font-size="11" font-weight="700">SW1</text>
+              <line x1="604" y1="84" x2="636" y2="84" stroke="#111" stroke-width="2"/>
+              <rect x="636" y="64" width="80" height="40" rx="6" fill="#0f3d75" stroke="#0f3d75" stroke-width="1.6"/>
+              <text x="676" y="89" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">R4 (DR)</text>
+
+              <rect x="414" y="122" width="312" height="68" rx="4" fill="#ffffff" stroke="#0f3d75" stroke-width="1.2"/>
+              <text x="426" y="142" font-size="11" font-weight="700" fill="#0f3d75">DR/BDR Elected &bull; Type 2 LSA Generated by DR</text>
+              <text x="426" y="160" font-size="10.8" fill="#374151">&bull; Type 1 LSA: 1 Transit link &rarr; DR IP (192.168.1.4)</text>
+              <text x="426" y="177" font-size="10.8" fill="#374151">&bull; Type 2 LSA: Mask /24 + Attached RIDs list</text>
+            </svg>
+          </div>
+          <div class="diagram-caption">
+            <strong>Figure 6:</strong> Even if only <em>two</em> routers are connected directly with an Ethernet cable, Ethernet defaults to Broadcast network type, so DR/BDR election still occurs and Type 2 LSA carries the neighbor list.
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Type 1 LSA (Router LSA)</th>
+                <th>Type 2 LSA (Network LSA)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Generated By</strong></td>
+                <td>Every OSPF router</td>
+                <td>DR only (on multi-access segments with &ge;1 neighbor)</td>
+              </tr>
+              <tr>
+                <td><strong>Link State ID</strong></td>
+                <td>Originating router&rsquo;s <strong>Router ID</strong></td>
+                <td><strong>DR&rsquo;s interface IP address</strong> on that segment</td>
+              </tr>
+              <tr>
+                <td><strong>Advertising Router</strong></td>
+                <td>Originating router&rsquo;s Router ID</td>
+                <td>DR&rsquo;s Router ID</td>
+              </tr>
+              <tr>
+                <td><strong>Flooding Scope</strong></td>
+                <td>Within the originating area only</td>
+                <td>Within the originating area only</td>
+              </tr>
+              <tr>
+                <td><strong>Ethernet Segment Representation</strong></td>
+                <td>Lists 1 <em>Transit Network</em> link pointing to DR IP (no list of peers)</td>
+                <td>Lists subnet mask + all attached Router IDs (including DR)</td>
+              </tr>
+              <tr>
+                <td><strong>Serial (P2P) Segment Representation</strong></td>
+                <td>Lists Stub network link + Point-to-Point link to neighbor RID</td>
+                <td><strong>Not generated</strong> on point-to-point links</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 13 -->
+      <section id="ios-lab">
+        <h2>13. Cisco IOS Configuration &amp; Interactive LSDB Output Inspector</h2>
+        <p>
+          Below are the exact Cisco IOS commands to reproduce our 4-router Ethernet lab (<code>192.168.1.0/24</code>, Area 0, Process 100),
+          including the optional priority 0 configuration used to observe controlled DR flooding.
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span>Cisco IOS &mdash; Basic Multi-Access OSPF Setup (R1 through R4)</span>
+            <button type="button" class="btn btn-sm copy-btn" data-target="cmd-basic">Copy</button>
+          </div>
+          <pre><code id="cmd-basic">! --- R1 Configuration ---
+interface Ethernet1/0
+ ip address 192.168.1.1 255.255.255.0
+ no shutdown
+!
+router ospf 100
+ router-id 1.1.1.1
+ network 0.0.0.0 255.255.255.255 area 0
+
+! --- R2 Configuration ---
+interface Ethernet1/0
+ ip address 192.168.1.2 255.255.255.0
+ no shutdown
+!
+router ospf 100
+ router-id 2.2.2.2
+ network 0.0.0.0 255.255.255.255 area 0
+
+! --- R3 Configuration ---
+interface Ethernet1/0
+ ip address 192.168.1.3 255.255.255.0
+ no shutdown
+!
+router ospf 100
+ router-id 3.3.3.3
+ network 0.0.0.0 255.255.255.255 area 0
+
+! --- R4 Configuration ---
+interface Ethernet1/0
+ ip address 192.168.1.4 255.255.255.0
+ no shutdown
+!
+router ospf 100
+ router-id 4.4.4.4
+ network 0.0.0.0 255.255.255.255 area 0</code></pre>
+        </div>
+
+        <div class="code-wrap">
+          <div class="code-header">
+            <span>Cisco IOS &mdash; Priority 0 (Exclude R1&ndash;R3) &amp; Loopback Advertisement Test</span>
+            <button type="button" class="btn btn-sm copy-btn" data-target="cmd-prio">Copy</button>
+          </div>
+          <pre><code id="cmd-prio">! Run on R1, R2, and R3 to exclude them from DR/BDR election:
+interface Ethernet1/0
+ ip ospf priority 0
+!
+! Optional: Force a fresh election if DR/BDR is already chosen:
+clear ip ospf process
+
+! On R2, add a new loopback to trigger Type 1 LSA seq increment &amp; flooding:
+interface Loopback1
+ ip address 20.1.1.1 255.255.255.0
+
+! Key Verification Commands:
+show ip ospf interface ethernet 1/0
+show ip ospf neighbor
+show ip ospf database
+show ip ospf database router 1.1.1.1
+show ip ospf database network</code></pre>
+        </div>
+
+        <div class="lab-panel">
+          <div class="lab-panel-header">
+            <span class="lab-panel-title">Interactive Cisco IOS Output Inspector (R1 = DR, R2 = BDR Scenario)</span>
+          </div>
+          <div class="lab-panel-body">
+            <div class="tab-bar">
+              <button type="button" class="btn btn-sm btn-active" data-out="intf">show ip ospf int e1/0</button>
+              <button type="button" class="btn btn-sm" data-out="nbr-r1">neighbor (on R1 DR)</button>
+              <button type="button" class="btn btn-sm" data-out="nbr-r3">neighbor (on R3 DRother)</button>
+              <button type="button" class="btn btn-sm" data-out="lsdb">show ip ospf database</button>
+              <button type="button" class="btn btn-sm" data-out="lsa1">database router 1.1.1.1</button>
+              <button type="button" class="btn btn-sm" data-out="lsa2">database network</button>
+            </div>
+            <pre id="iosOutputBox" style="border:1px solid #d1d5db; border-radius:5px;"></pre>
+            <p id="iosOutputNote" style="margin:10px 0 0; font-size:0.89rem; color:#374151;"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 14 -->
+      <section id="exercises">
+        <h2>14. Hands-On Practical Lab Exercises</h2>
+        <p>Complete these three exercises in GNS3, EVE-NG, Cisco Modeling Labs (CML), or Packet Tracer to cement every concept:</p>
+
+        <div class="callout">
+          <p class="callout-title">Lab 1: Prove the Wait Timer &amp; Non-Preemption</p>
+          <ol>
+            <li>Build R1&ndash;R4 connected to an unmanaged switch using <code>192.168.1.0/24</code>.</li>
+            <li>Enable OSPF on <strong>R1 only</strong> and immediately run <code>show ip ospf interface e1/0</code> every 10 seconds. Record the state transitioning from <code>Waiting</code> to <code>DR</code> after 40 seconds.</li>
+            <li>Now enable OSPF on R2, R3, and R4 in order. Confirm via <code>show ip ospf neighbor</code> on R3 that R1 stays <code>DR</code>, R2 is <code>BDR</code>, and R4 is <code>2WAY/DROTHER</code> despite R4 having the highest Router ID.</li>
+          </ol>
+        </div>
+
+        <div class="callout">
+          <p class="callout-title">Lab 2: Inspect Type 1 vs. Type 2 LSA</p>
+          <ol>
+            <li>Run <code>show ip ospf database</code> on R4 (DRother). Confirm there are <strong>4 Router (Type 1) LSAs</strong> and <strong>1 Network (Type 2) LSA</strong>.</li>
+            <li>Run <code>show ip ospf database router 1.1.1.1</code> and verify it shows only <strong>1 link</strong> (a Transit Network whose Designated Router IP is <code>192.168.1.1</code>), <em>not</em> 3 neighbor entries.</li>
+            <li>Run <code>show ip ospf database network</code> and confirm the Network Mask is <code>/24</code> and all four Router IDs (<code>1.1.1.1</code>&ndash;<code>4.4.4.4</code>) appear under <code>Attached Router</code>.</li>
+          </ol>
+        </div>
+
+        <div class="callout">
+          <p class="callout-title">Lab 3: Verify <code>224.0.0.6</code> &amp; <code>224.0.0.5</code> in Wireshark</p>
+          <ol>
+            <li>Set <code>ip ospf priority 0</code> on R1, R2, and R3 (keep R4 at priority 1). Run <code>clear ip ospf process</code> if needed so R4 is the sole DR.</li>
+            <li>Start Wireshark captures on all four switch links (display filter: <code>ospf</code>).</li>
+            <li>Add <code>Loopback1</code> (<code>20.1.1.1/24</code>) on R2. Observe: (a) R2 sends LSU to <code>224.0.0.6</code>; (b) R4 sends LSU to <code>224.0.0.5</code>; (c) R1 and R3 send LSAck to <code>224.0.0.6</code>; (d) R2 sends <strong>no</strong> LSAck because it already has that sequence number.</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- SECTION 15 -->
+      <section id="quiz">
+        <h2>15. Knowledge Check Quiz (10 Questions)</h2>
+        <p>Test your understanding with instant feedback and full explanations for every answer.</p>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div style="font-weight:700; font-size:0.95rem;">Score: <span id="quizScore">0</span> / 10 answered correctly (<span id="quizAnswered">0</span> / 10 attempted)</div>
+          <div class="quiz-actions">
+            <button type="button" class="btn btn-sm" id="quizResetBtn">Reset Quiz</button>
+          </div>
+        </div>
+        <div id="quizContainer"></div>
+      </section>
+
+      <footer>
+        <p>
+          <strong>Technical Reference:</strong> Based on OSPFv2 (RFC 2328) and Cisco IOS behavior for Broadcast multi-access Ethernet links.
+          All diagrams are inline SVG; all simulations and calculations run locally in vanilla JavaScript with zero external dependencies.
+        </p>
+      </footer>
+    </article>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------------------------------------------------------
+       * 1. Print & Self-Download Utilities
+       * --------------------------------------------------------- */
+      document.getElementById("printBtn").addEventListener("click", function () {
+        window.print();
+      });
+
+      document.getElementById("downloadSelfBtn").addEventListener("click", function () {
+        var html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "ospf-type2-lsa-dr-bdr.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      /* Copy buttons for code blocks */
+      var copyButtons = document.querySelectorAll(".copy-btn");
+      copyButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var targetId = btn.getAttribute("data-target");
+          var el = document.getElementById(targetId);
+          if (!el) return;
+          var text = el.textContent;
+          var orig = btn.textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              btn.textContent = "Copied!";
+              setTimeout(function () { btn.textContent = orig; }, 1400);
+            }).catch(function () {
+              fallbackCopy(text, btn, orig);
+            });
+          } else {
+            fallbackCopy(text, btn, orig);
+          }
+        });
+      });
+
+      function fallbackCopy(text, btn, orig) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); btn.textContent = "Copied!"; } catch (e) { btn.textContent = "Select & Copy"; }
+        document.body.removeChild(ta);
+        setTimeout(function () { btn.textContent = orig; }, 1400);
+      }
+
+      /* ---------------------------------------------------------
+       * 2. Adjacency Scaling Calculator + Inline SVG Bar Chart
+       * --------------------------------------------------------- */
+      var slider = document.getElementById("routerCountSlider");
+      function updateAdjacencyCalc() {
+        var n = parseInt(slider.value, 10);
+        var fullUnique = (n * (n - 1)) / 2;
+        var fullDir = n * (n - 1);
+        var drBdr = n === 2 ? 1 : (2 * n - 3);
+        var drOnly = n - 1;
+
+        document.getElementById("routerCountVal").textContent = String(n);
+        document.getElementById("statFullUnique").textContent = String(fullUnique);
+        document.getElementById("statFullDir").textContent = String(fullDir);
+        document.getElementById("statDrBdr").textContent = String(drBdr);
+        document.getElementById("statDrOnly").textContent = String(drOnly);
+
+        var pctSaved = fullUnique > 0 ? Math.round(((fullUnique - drBdr) / fullUnique) * 100) : 0;
+        document.getElementById("adjSummary").innerHTML =
+          "With <strong>" + n + " routers</strong> on one Ethernet segment, DR+BDR reduces unique full adjacencies from <strong>" +
+          fullUnique + "</strong> to <strong>" + drBdr + "</strong> (a <strong>" + pctSaved + "% reduction</strong>). " +
+          "Removing the BDR leaves just <strong>" + drOnly + "</strong> full adjacencies, at the cost of losing instant backup failover.";
+
+        var maxVal = Math.max(fullUnique, 1);
+        var chartW = 430;
+        var bars = [
+          { label: "No DR/BDR (unique)", val: fullUnique, color: "#991b1b", y: 24 },
+          { label: "With DR + BDR", val: drBdr, color: "#0f3d75", y: 64 },
+          { label: "DR Only (no BDR)", val: drOnly, color: "#14532d", y: 104 }
+        ];
+
+        var svgParts = [];
+        bars.forEach(function (b) {
+          var w = Math.max(4, Math.round((b.val / maxVal) * chartW));
+          svgParts.push(
+            '<text x="165" y="' + (b.y + 15) + '" text-anchor="end" font-size="12" font-weight="600" fill="#111111">' + b.label + '</text>' +
+            '<rect x="180" y="' + b.y + '" width="' + chartW + '" height="22" rx="3" fill="#f3f4f6" stroke="#d1d5db" stroke-width="1"/>' +
+            '<rect x="180" y="' + b.y + '" width="' + w + '" height="22" rx="3" fill="' + b.color + '"/>' +
+            '<text x="' + (190 + w) + '" y="' + (b.y + 15) + '" font-size="12" font-weight="700" fill="#000000">' + b.val + '</text>'
+          );
+        });
+        document.getElementById("adjChartSvg").innerHTML = svgParts.join("");
+      }
+      slider.addEventListener("input", updateAdjacencyCalc);
+      updateAdjacencyCalc();
+
+      /* ---------------------------------------------------------
+       * 3. Interactive Wait Timer Demo
+       * --------------------------------------------------------- */
+      var wtTimer = null;
+      var wtRem = 40;
+      var wtR1Started = false;
+      var wtR2Started = false;
+      var wtFinished = false;
+      var wtStartR1 = document.getElementById("wtStartR1");
+      var wtStartR2 = document.getElementById("wtStartR2");
+      var wtReset = document.getElementById("wtReset");
+      var wtClock = document.getElementById("wtClock");
+      var wtBar = document.getElementById("wtBar");
+      var wtLog = document.getElementById("wtLog");
+      var wtStatus = document.getElementById("waitTimerStatus");
+
+      function resetWaitDemo() {
+        if (wtTimer) { clearInterval(wtTimer); wtTimer = null; }
+        wtRem = 40;
+        wtR1Started = false;
+        wtR2Started = false;
+        wtFinished = false;
+        wtStartR1.disabled = false;
+        wtStartR2.disabled = true;
+        wtClock.textContent = "40s remaining";
+        wtBar.style.width = "0%";
+        wtBar.style.background = "#0f3d75";
+        wtStatus.textContent = "Idle";
+        wtStatus.className = "badge badge-other";
+        wtLog.innerHTML = 'Click &ldquo;1. Enable OSPF on R1&rdquo; to begin the lab observation.';
+      }
+
+      wtStartR1.addEventListener("click", function () {
+        if (wtR1Started) return;
+        wtR1Started = true;
+        wtStartR1.disabled = true;
+        wtStartR2.disabled = false;
+        wtStatus.textContent = "Waiting";
+        wtStatus.className = "badge badge-other";
+        wtLog.innerHTML = "<strong>R1 (1.1.1.1)</strong> enabled OSPF on <code>Ethernet1/0</code>. State is <code>Waiting</code>. Its 40-second Wait timer (= Dead interval) is ticking (fast-forwarded ~10&times; for demo).";
+        wtTimer = setInterval(function () {
+          wtRem -= 1;
+          var pct = ((40 - wtRem) / 40) * 100;
+          wtBar.style.width = pct + "%";
+          wtClock.textContent = wtRem + "s remaining";
+          if (wtRem <= 0) {
+            clearInterval(wtTimer);
+            wtTimer = null;
+            wtFinished = true;
+            wtBar.style.background = "#7f1d1d";
+            wtStatus.textContent = "R1 = DR";
+            wtStatus.className = "badge badge-dr";
+            wtLog.innerHTML = "<strong>Wait Timer Expired!</strong> R1 heard no Hello from any other router during the 40s window, so <strong>R1 (1.1.1.1) elected itself DR</strong>. Now click &ldquo;2. Enable OSPF on R2&rdquo; to see non-preemption in action.";
+          }
+        }, 120);
+      });
+
+      wtStartR2.addEventListener("click", function () {
+        if (wtR2Started) return;
+        wtR2Started = true;
+        wtStartR2.disabled = true;
+        if (wtTimer) { clearInterval(wtTimer); wtTimer = null; }
+        if (!wtFinished) {
+          wtBar.style.background = "#14532d";
+          wtStatus.textContent = "R2 = DR, R1 = BDR";
+          wtStatus.className = "badge badge-bdr";
+          wtLog.innerHTML = "<strong>R2 (2.2.2.2) joined within the 40s Wait window!</strong> Both routers exchanged Hellos and reached <code>2-Way</code> before R1's timer expired. Election ran normally by highest RID: <strong>R2 (2.2.2.2) became DR</strong> and <strong>R1 (1.1.1.1) became BDR</strong>.";
+        } else {
+          wtStatus.textContent = "R1 = DR, R2 = BDR";
+          wtStatus.className = "badge badge-dr";
+          wtLog.innerHTML = "<strong>Non-Preemption Observed!</strong> Even though R2 has a higher Router ID (<code>2.2.2.2 &gt; 1.1.1.1</code>), R1 had <em>already</em> become DR after its 40s Wait timer expired. <strong>R1 stays DR</strong> and <strong>R2 immediately becomes BDR</strong> (without waiting 40s).";
+        }
+      });
+
+      wtReset.addEventListener("click", resetWaitDemo);
+
+      /* ---------------------------------------------------------
+       * 4. Interactive DR/BDR Election & Failover Simulator
+       * --------------------------------------------------------- */
+      var simRouters = [];
+
+      function initSimDefaults() {
+        simRouters = [
+          { id: "R1", ip: "192.168.1.1", rid: "1.1.1.1", priority: 1, up: true, role: "DRother" },
+          { id: "R2", ip: "192.168.1.2", rid: "2.2.2.2", priority: 1, up: true, role: "DRother" },
+          { id: "R3", ip: "192.168.1.3", rid: "3.3.3.3", priority: 1, up: true, role: "DRother" },
+          { id: "R4", ip: "192.168.1.4", rid: "4.4.4.4", priority: 1, up: true, role: "DRother" }
+        ];
+        runFreshElection("Initial simultaneous boot: all routers have priority 1, so highest Router ID wins.");
+      }
+
+      function ridToNum(rid) {
+        var parts = String(rid).trim().split(".");
+        if (parts.length !== 4) return 0;
+        var nums = parts.map(function (p) {
+          var v = parseInt(p, 10);
+          return isNaN(v) || v < 0 || v > 255 ? 0 : v;
+        });
+        return (((nums[0] * 256) + nums[1]) * 256 + nums[2]) * 256 + nums[3];
+      }
+
+      function sortEligible(list) {
+        return list.slice().sort(function (a, b) {
+          if (b.priority !== a.priority) return b.priority - a.priority;
+          return ridToNum(b.rid) - ridToNum(a.rid);
+        });
+      }
+
+      function runFreshElection(msg) {
+        simRouters.forEach(function (r) { r.role = r.up ? "DRother" : "DOWN"; });
+        var eligible = sortEligible(simRouters.filter(function (r) { return r.up && r.priority > 0; }));
+        var summary = "";
+        if (eligible.length === 0) {
+          summary = "No router is up with priority > 0! No DR or BDR can be elected on this segment.";
+        } else if (eligible.length === 1) {
+          eligible[0].role = "DR";
+          summary = "<strong>" + eligible[0].id + " (" + eligible[0].rid + ")</strong> is the only eligible router (priority " + eligible[0].priority + "), so it becomes <strong>DR</strong>. No BDR exists.";
+        } else {
+          eligible[0].role = "DR";
+          eligible[1].role = "BDR";
+          summary = "<strong>" + eligible[0].id + " (" + eligible[0].rid + ", prio " + eligible[0].priority + ")</strong> elected <strong>DR</strong>; " +
+                    "<strong>" + eligible[1].id + " (" + eligible[1].rid + ", prio " + eligible[1].priority + ")</strong> elected <strong>BDR</strong>. Remaining online routers become DRother.";
+        }
+        renderSim((msg ? msg + "<br>" : "") + summary);
+      }
+
+      function applyFailoverRule(changedRouterId, wasUp) {
+        var changed = simRouters.find(function (r) { return r.id === changedRouterId; });
+        var logMsg = "";
+        if (!changed) return;
+
+        if (wasUp && !changed.up) {
+          var prevRole = changed.role;
+          changed.role = "DOWN";
+          var currentDr = simRouters.find(function (r) { return r.up && r.role === "DR"; });
+          var currentBdr = simRouters.find(function (r) { return r.up && r.role === "BDR"; });
+
+          if (prevRole === "DR") {
+            if (currentBdr) {
+              currentBdr.role = "DR";
+              logMsg = "<strong>" + changed.id + " (DR) failed!</strong> After the Dead timer expires, BDR <strong>" + currentBdr.id + "</strong> is promoted to <strong>DR</strong>. ";
+              var pool = sortEligible(simRouters.filter(function (r) { return r.up && r.priority > 0 && r.role === "DRother"; }));
+              if (pool.length > 0) {
+                pool[0].role = "BDR";
+                logMsg += "<strong>" + pool[0].id + " (" + pool[0].rid + ")</strong> wins the new BDR election.";
+              } else {
+                logMsg += "No eligible DRother remains to become BDR.";
+              }
+            } else {
+              var poolNoBdr = sortEligible(simRouters.filter(function (r) { return r.up && r.priority > 0; }));
+              if (poolNoBdr.length > 0) {
+                poolNoBdr[0].role = "DR";
+                logMsg = "<strong>" + changed.id + " (DR) failed!</strong> With no BDR, <strong>" + poolNoBdr[0].id + "</strong> is elected DR.";
+                if (poolNoBdr.length > 1) {
+                  poolNoBdr[1].role = "BDR";
+                  logMsg += " <strong>" + poolNoBdr[1].id + "</strong> becomes BDR.";
+                }
+              } else {
+                logMsg = "<strong>" + changed.id + " (DR) failed!</strong> No eligible routers remain.";
+              }
+            }
+          } else if (prevRole === "BDR") {
+            var bdrPool = sortEligible(simRouters.filter(function (r) { return r.up && r.priority > 0 && r.role === "DRother"; }));
+            if (bdrPool.length > 0) {
+              bdrPool[0].role = "BDR";
+              logMsg = "<strong>" + changed.id + " (BDR) failed!</strong> DR <strong>" + (currentDr ? currentDr.id : "None") + "</strong> is unchanged; <strong>" + bdrPool[0].id + "</strong> becomes the new BDR.";
+            } else {
+              logMsg = "<strong>" + changed.id + " (BDR) failed!</strong> No eligible DRother remains for BDR.";
+            }
+          } else {
+            logMsg = "<strong>" + changed.id + " (DRother) went down.</strong> DR and BDR remain unchanged.";
+          }
+        } else if (!wasUp && changed.up) {
+          var drExists = simRouters.some(function (r) { return r.up && r.role === "DR"; });
+          var bdrExists = simRouters.some(function (r) { return r.up && r.role === "BDR"; });
+          changed.role = "DRother";
+          if (!drExists && changed.priority > 0) {
+            changed.role = "DR";
+            logMsg = "<strong>" + changed.id + " recovered</strong> and became <strong>DR</strong> because no DR existed on the segment.";
+          } else if (!bdrExists && changed.priority > 0) {
+            changed.role = "BDR";
+            logMsg = "<strong>" + changed.id + " recovered</strong> and became <strong>BDR</strong> because no BDR existed (DR was unchanged).";
+          } else {
+            logMsg = "<strong>" + changed.id + " recovered as DRother!</strong> Even if it has a higher priority or Router ID, OSPF DR/BDR election is <strong>non-preemptive</strong>.";
+          }
+        }
+        renderSim(logMsg);
+      }
+
+      function renderSim(message) {
+        var container = document.getElementById("routerCards");
+        container.innerHTML = "";
+        simRouters.forEach(function (r) {
+          var cls = "router-card";
+          var bCls = "badge badge-other";
+          if (!r.up) { cls += " is-down"; bCls = "badge badge-down"; }
+          else if (r.role === "DR") { cls += " is-dr"; bCls = "badge badge-dr"; }
+          else if (r.role === "BDR") { cls += " is-bdr"; bCls = "badge badge-bdr"; }
+
+          var card = document.createElement("div");
+          card.className = cls;
+          card.innerHTML =
+            '<div class="router-card-head">' +
+              '<span>' + r.id + ' <small style="font-weight:400; color:#4b5563;">(' + r.ip + ')</small></span>' +
+              '<span class="' + bCls + '">' + (r.up ? r.role : "DOWN") + '</span>' +
+            '</div>' +
+            '<div class="field-row"><label>Router ID</label><input type="text" value="' + r.rid + '" data-rid-for="' + r.id + '"></div>' +
+            '<div class="field-row"><label>Priority (0&ndash;255)</label><input type="number" min="0" max="255" value="' + r.priority + '" data-prio-for="' + r.id + '"></div>' +
+            '<button type="button" class="btn btn-sm" style="width:100%; margin-top:4px;" data-toggle-for="' + r.id + '">' +
+              (r.up ? "Bring Interface Down" : "Bring Interface Up") +
+            '</button>';
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll("[data-rid-for]").forEach(function (inp) {
+          inp.addEventListener("change", function () {
+            var r = simRouters.find(function (x) { return x.id === inp.getAttribute("data-rid-for"); });
+            if (r) {
+              r.rid = inp.value.trim();
+              document.getElementById("simLog").innerHTML = "Updated <strong>" + r.id + "</strong> Router ID to <code>" + r.rid + "</code>. Remember: changing priority/RID does <em>not</em> preempt existing DR/BDR until you click <strong>Run Fresh Election</strong>.";
+            }
+          });
+        });
+
+        container.querySelectorAll("[data-prio-for]").forEach(function (inp) {
+          inp.addEventListener("change", function () {
+            var val = parseInt(inp.value, 10);
+            if (isNaN(val)) val = 1;
+            val = Math.max(0, Math.min(255, val));
+            inp.value = String(val);
+            var r = simRouters.find(function (x) { return x.id === inp.getAttribute("data-prio-for"); });
+            if (r) {
+              r.priority = val;
+              document.getElementById("simLog").innerHTML = "Set <strong>" + r.id + "</strong> priority to <strong>" + val + "</strong>" +
+                (val === 0 ? " (ineligible for DR/BDR)" : "") +
+                ". Because election is non-preemptive, click <strong>Run Fresh Election (Reset Process)</strong> to re-elect.";
+            }
+          });
+        });
+
+        container.querySelectorAll("[data-toggle-for]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-toggle-for");
+            var r = simRouters.find(function (x) { return x.id === id; });
+            if (!r) return;
+            var wasUp = r.up;
+            r.up = !r.up;
+            applyFailoverRule(id, wasUp);
+          });
+        });
+
+        if (message) {
+          document.getElementById("simLog").innerHTML = message;
+        }
+        var hasDr = simRouters.some(function (r) { return r.up && r.role === "DR"; });
+        var hasBdr = simRouters.some(function (r) { return r.up && r.role === "BDR"; });
+        var lbl = document.getElementById("simModeLabel");
+        if (hasDr && hasBdr) { lbl.textContent = "DR + BDR Active"; lbl.className = "badge badge-bdr"; }
+        else if (hasDr) { lbl.textContent = "DR Only (No BDR)"; lbl.className = "badge badge-dr"; }
+        else { lbl.textContent = "No DR Elected"; lbl.className = "badge badge-down"; }
+      }
+
+      document.getElementById("simFreshElect").addEventListener("click", function () {
+        runFreshElection("Simulated <code>clear ip ospf process</code>: fresh election executed using highest priority, then highest Router ID.");
+      });
+      document.getElementById("simKillDr").addEventListener("click", function () {
+        var dr = simRouters.find(function (r) { return r.up && r.role === "DR"; });
+        if (!dr) {
+          document.getElementById("simLog").innerHTML = "There is currently no active DR to fail.";
+          return;
+        }
+        dr.up = false;
+        applyFailoverRule(dr.id, true);
+      });
+      document.getElementById("simSetOnlyR4").addEventListener("click", function () {
+        simRouters.forEach(function (r) {
+          r.up = true;
+          r.priority = r.id === "R4" ? 1 : 0;
+        });
+        runFreshElection("Lab preset applied: R1, R2, R3 have priority 0 (cannot become DR/BDR); R4 is sole DR.");
+      });
+      document.getElementById("simDefaults").addEventListener("click", initSimDefaults);
+      initSimDefaults();
+
+      /* ---------------------------------------------------------
+       * 5. Interactive Multi-Access Flooding Visualizer
+       * --------------------------------------------------------- */
+      var floodMode = "dr"; // "dr" or "nodr"
+      var floodStep = 0;
+
+      var floodScenarios = {
+        dr: [
+          {
+            title: "Initial Steady State (DR = R4, R1&ndash;R3 Prio 0)",
+            desc: "All four routers hold R2's Type 1 LSA at <strong>sequence number 6</strong> (1 link: 192.168.1.0/24). Only R4 listens on <code>224.0.0.6</code>.",
+            r: { R1: "seq 6", R2: "seq 6", R3: "seq 6", R4: "seq 6" },
+            arrows: []
+          },
+          {
+            title: "R2 Adds Loopback1 (20.1.1.0/24) &rarr; Seq 7",
+            desc: "R2 inserts the new link into its own Type 1 LSA (now 2 links), increments sequence number <strong>6 &rarr; 7</strong>, and prepares to send an LSU to <code>224.0.0.6</code>.",
+            r: { R1: "seq 6", R2: "seq 7 (NEW)", R3: "seq 6", R4: "seq 6" },
+            arrows: []
+          },
+          {
+            title: "R2 Multicasts LSU to 224.0.0.6 (AllDRouters)",
+            desc: "Src: <code>192.168.1.2</code> &rarr; Dst: <code>224.0.0.6</code>. SW1 copies the multicast frame to all ports. <strong>R1 and R3 drop it</strong> (not listening to .6). <strong>R4 (DR) accepts it</strong> and updates its LSDB to seq 7.",
+            r: { R1: "seq 6 (DROP .6)", R2: "seq 7", R3: "seq 6 (DROP .6)", R4: "seq 7 (ACCEPT)" },
+            arrows: [
+              { from: "R2", to: "SW", label: "LSU .6 (seq 7)", color: "#0f3d75" },
+              { from: "SW", to: "R4", label: "ACCEPT", color: "#14532d" },
+              { from: "SW", to: "R1", label: "DROP", color: "#991b1b", dash: true },
+              { from: "SW", to: "R3", label: "DROP", color: "#991b1b", dash: true }
+            ]
+          },
+          {
+            title: "R4 (DR) Floods LSU to 224.0.0.5 (AllSPFRouters)",
+            desc: "Src: <code>192.168.1.4</code> &rarr; Dst: <code>224.0.0.5</code>. All routers listen to .5. <strong>R1 and R3 accept seq 7</strong>. <strong>R2 discards it</strong> because it already owns seq 7.",
+            r: { R1: "seq 7 (ACCEPT)", R2: "seq 7 (DISCARD)", R3: "seq 7 (ACCEPT)", R4: "seq 7" },
+            arrows: [
+              { from: "R4", to: "SW", label: "LSU .5 (seq 7)", color: "#0f3d75" },
+              { from: "SW", to: "R1", label: "ACCEPT", color: "#14532d" },
+              { from: "SW", to: "R3", label: "ACCEPT", color: "#14532d" },
+              { from: "SW", to: "R2", label: "DISCARD", color: "#991b1b", dash: true }
+            ]
+          },
+          {
+            title: "R1 &amp; R3 Send LSAck to 224.0.0.6",
+            desc: "R1 (<code>.1</code>) and R3 (<code>.3</code>) send <strong>LSAck</strong> to <code>224.0.0.6</code>. Only R4 processes the ACKs. <strong>R2 sends NO LSAck</strong> because it discarded the duplicate echo.",
+            r: { R1: "seq 7 (ACKed)", R2: "seq 7 (No ACK)", R3: "seq 7 (ACKed)", R4: "seq 7 (Done)" },
+            arrows: [
+              { from: "R1", to: "SW", label: "LSAck .6", color: "#14532d" },
+              { from: "R3", to: "SW", label: "LSAck .6", color: "#14532d" },
+              { from: "SW", to: "R4", label: "LSAcks", color: "#14532d" }
+            ]
+          },
+          {
+            title: "Flooding Complete &mdash; Zero Re-Flood Loops!",
+            desc: "All four routers are synchronized at <strong>seq 7</strong>. R1 and R3 do NOT forward the update to each other because they are only in <code>2-Way</code> state. Total LSU transmissions: <strong>2</strong>.",
+            r: { R1: "seq 7 (Synced)", R2: "seq 7 (Synced)", R3: "seq 7 (Synced)", R4: "seq 7 (Synced)" },
+            arrows: []
+          }
+        ],
+        nodr: [
+          {
+            title: "Hypothetical Full Mesh (No DR/BDR)",
+            desc: "All 4 routers form FULL adjacencies with every other router (6 unique pairs / 12 directional entries). All routers hold R2's Type 1 LSA at <strong>seq 6</strong>.",
+            r: { R1: "seq 6", R2: "seq 6", R3: "seq 6", R4: "seq 6" },
+            arrows: []
+          },
+          {
+            title: "R2 Adds 20.1.1.0/24 &amp; Floods to Everyone",
+            desc: "R2 increments seq <strong>6 &rarr; 7</strong> and multicasts the LSU. SW1 copies it to R1, R3, and R4. All three accept and update their LSDB to seq 7.",
+            r: { R1: "seq 7 (ACCEPT)", R2: "seq 7 (NEW)", R3: "seq 7 (ACCEPT)", R4: "seq 7 (ACCEPT)" },
+            arrows: [
+              { from: "R2", to: "SW", label: "LSU (seq 7)", color: "#991b1b" },
+              { from: "SW", to: "R1", label: "seq 7", color: "#991b1b" },
+              { from: "SW", to: "R3", label: "seq 7", color: "#991b1b" },
+              { from: "SW", to: "R4", label: "seq 7", color: "#991b1b" }
+            ]
+          },
+          {
+            title: "R1 Re-Floods seq 7 to Its Other Neighbors!",
+            desc: "Because R1 is FULL with R3 and R4, R1 feels obligated to re-flood seq 7 through SW1. R2, R3, and R4 already have seq 7 and <strong>waste CPU discarding duplicates</strong>.",
+            r: { R1: "seq 7 (Re-flood)", R2: "seq 7 (DUP!)", R3: "seq 7 (DUP!)", R4: "seq 7 (DUP!)" },
+            arrows: [
+              { from: "R1", to: "SW", label: "RE-FLOOD 7", color: "#991b1b" },
+              { from: "SW", to: "R2", label: "DUP", color: "#991b1b", dash: true },
+              { from: "SW", to: "R3", label: "DUP", color: "#991b1b", dash: true },
+              { from: "SW", to: "R4", label: "DUP", color: "#991b1b", dash: true }
+            ]
+          },
+          {
+            title: "R3 &amp; R4 Also Re-Flood seq 7!",
+            desc: "R3 re-floods seq 7 to everyone; R4 re-floods seq 7 to everyone. Every copy traverses the switch and is discarded by every recipient. Imagine this with 30 routers!",
+            r: { R1: "seq 7 (DUP!)", R2: "seq 7 (DUP!)", R3: "seq 7 (Re-flood)", R4: "seq 7 (Re-flood)" },
+            arrows: [
+              { from: "R3", to: "SW", label: "RE-FLOOD 7", color: "#991b1b" },
+              { from: "R4", to: "SW", label: "RE-FLOOD 7", color: "#991b1b" },
+              { from: "SW", to: "R1", label: "DUP x2", color: "#991b1b", dash: true },
+              { from: "SW", to: "R2", label: "DUP x2", color: "#991b1b", dash: true }
+            ]
+          }
+        ]
+      };
+
+      var coords = {
+        R1: { x: 145, y: 78 },
+        R2: { x: 615, y: 78 },
+        R3: { x: 145, y: 222 },
+        R4: { x: 615, y: 222 },
+        SW: { x: 380, y: 150 }
+      };
+
+      function renderFlood() {
+        var list = floodScenarios[floodMode];
+        if (floodStep >= list.length) floodStep = list.length - 1;
+        if (floodStep < 0) floodStep = 0;
+        var st = list[floodStep];
+
+        document.getElementById("floodStepBadge").textContent = "Step " + floodStep + " / " + (list.length - 1);
+        document.getElementById("floodPrev").disabled = floodStep === 0;
+        document.getElementById("floodNext").disabled = floodStep === list.length - 1;
+        document.getElementById("floodLog").innerHTML = "<strong>" + st.title + ":</strong> " + st.desc;
+
+        var parts = [];
+        parts.push(
+          '<defs>' +
+          '<marker id="fArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="#0f3d75"/></marker>' +
+          '<marker id="fArrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="#14532d"/></marker>' +
+          '<marker id="fArrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9z" fill="#991b1b"/></marker>' +
+          '</defs>'
+        );
+
+        // Base physical links
+        ["R1", "R2", "R3", "R4"].forEach(function (rk) {
+          parts.push('<line x1="' + coords[rk].x + '" y1="' + coords[rk].y + '" x2="380" y2="150" stroke="#d1d5db" stroke-width="2.5"/>');
+        });
+
+        // Active arrows
+        st.arrows.forEach(function (ar) {
+          var p1 = coords[ar.from];
+          var p2 = coords[ar.to];
+          var dx = p2.x - p1.x;
+          var dy = p2.y - p1.y;
+          var len = Math.sqrt(dx * dx + dy * dy) || 1;
+          var ux = dx / len;
+          var uy = dy / len;
+          var sx = p1.x + ux * 58;
+          var sy = p1.y + uy * 26;
+          var ex = p2.x - ux * 54;
+          var ey = p2.y - uy * 26;
+          var marker = ar.color === "#14532d" ? "url(#fArrGreen)" : (ar.color === "#991b1b" ? "url(#fArrRed)" : "url(#fArrBlue)");
+          parts.push(
+            '<line x1="' + sx.toFixed(1) + '" y1="' + sy.toFixed(1) + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '" ' +
+            'stroke="' + ar.color + '" stroke-width="2.6"' + (ar.dash ? ' stroke-dasharray="6,4"' : '') + ' marker-end="' + marker + '"/>'
+          );
+          var mx = (sx + ex) / 2;
+          var my = (sy + ey) / 2 - 8;
+          parts.push(
+            '<rect x="' + (mx - 44).toFixed(1) + '" y="' + (my - 11).toFixed(1) + '" width="88" height="17" rx="3" fill="#ffffff" stroke="' + ar.color + '" stroke-width="1"/>' +
+            '<text x="' + mx.toFixed(1) + '" y="' + (my + 1).toFixed(1) + '" text-anchor="middle" font-size="9.8" font-weight="700" fill="' + ar.color + '">' + ar.label + '</text>'
+          );
+        });
+
+        // Switch
+        parts.push(
+          '<rect x="330" y="128" width="100" height="44" rx="6" fill="#f3f4f6" stroke="#111111" stroke-width="2"/>' +
+          '<text x="380" y="149" text-anchor="middle" font-size="13" font-weight="700" fill="#000">SW1</text>' +
+          '<text x="380" y="164" text-anchor="middle" font-size="10" fill="#374151">192.168.1.0/24</text>'
+        );
+
+        // Router nodes
+        var roles = floodMode === "dr"
+          ? { R1: "R1 (DRother)", R2: "R2 (DRother)", R3: "R3 (DRother)", R4: "R4 (DR)" }
+          : { R1: "R1 (No DR)", R2: "R2 (No DR)", R3: "R3 (No DR)", R4: "R4 (No DR)" };
+
+        ["R1", "R2", "R3", "R4"].forEach(function (rk) {
+          var c = coords[rk];
+          var isDr = (floodMode === "dr" && rk === "R4");
+          var fill = isDr ? "#eef4fb" : "#ffffff";
+          var stroke = isDr ? "#0f3d75" : "#111111";
+          var statusText = st.r[rk];
+          var sColor = statusText.indexOf("ACCEPT") !== -1 || statusText.indexOf("Synced") !== -1 || statusText.indexOf("ACKed") !== -1 || statusText.indexOf("Done") !== -1
+            ? "#14532d"
+            : (statusText.indexOf("DROP") !== -1 || statusText.indexOf("DISCARD") !== -1 || statusText.indexOf("DUP") !== -1 || statusText.indexOf("Re-flood") !== -1 ? "#991b1b" : "#374151");
+
+          parts.push(
+            '<rect x="' + (c.x - 68) + '" y="' + (c.y - 28) + '" width="136" height="56" rx="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isDr ? 2.5 : 2) + '"/>' +
+            '<text x="' + c.x + '" y="' + (c.y - 7) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="#000">' + roles[rk] + '</text>' +
+            '<text x="' + c.x + '" y="' + (c.y + 9) + '" text-anchor="middle" font-size="10.2" fill="#4b5563">192.168.1.' + rk.slice(1) + '</text>' +
+            '<text x="' + c.x + '" y="' + (c.y + 22) + '" text-anchor="middle" font-size="10" font-weight="700" fill="' + sColor + '">LSDB: ' + statusText + '</text>'
+          );
+        });
+
+        // Legend for multicast
+        parts.push(
+          '<text x="380" y="286" text-anchor="middle" font-size="10.8" fill="#4b5563">' +
+          (floodMode === "dr"
+            ? 'DR Mode: DRothers listen ONLY to 224.0.0.5 | DR (R4) listens to 224.0.0.5 & 224.0.0.6'
+            : 'No DR Mode: Every router re-floods updates across SW1 &mdash; quadratic duplicate traffic') +
+          '</text>'
+        );
+
+        document.getElementById("floodSvg").innerHTML = parts.join("");
+      }
+
+      document.getElementById("floodModeDr").addEventListener("click", function () {
+        floodMode = "dr"; floodStep = 0;
+        this.classList.add("btn-active");
+        document.getElementById("floodModeNoDr").classList.remove("btn-active");
+        renderFlood();
+      });
+      document.getElementById("floodModeNoDr").addEventListener("click", function () {
+        floodMode = "nodr"; floodStep = 0;
+        this.classList.add("btn-active");
+        document.getElementById("floodModeDr").classList.remove("btn-active");
+        renderFlood();
+      });
+      document.getElementById("floodPrev").addEventListener("click", function () { floodStep--; renderFlood(); });
+      document.getElementById("floodNext").addEventListener("click", function () { floodStep++; renderFlood(); });
+      document.getElementById("floodReset").addEventListener("click", function () { floodStep = 0; renderFlood(); });
+      renderFlood();
+
+      /* ---------------------------------------------------------
+       * 6. Interactive Cisco IOS Output Inspector
+       * --------------------------------------------------------- */
+      var iosOutputs = {
+        intf: {
+          text:
+`R1# show ip ospf interface ethernet 1/0
+Ethernet1/0 is up, line protocol is up
+  Internet Address 192.168.1.1/24, Area 0, Attached via Network Statement
+  Process ID 100, Router ID 1.1.1.1, Network Type BROADCAST, Cost: 10
+  Transmit Delay is 1 sec, State DR, Priority 1
+  Designated Router (ID) 1.1.1.1, Interface address 192.168.1.1
+  Backup Designated router (ID) 2.2.2.2, Interface address 192.168.1.2
+  Timer intervals configured, Hello 10, Dead 40, Wait 40, Retransmit 5
+  Neighbor Count is 3, Adjacent neighbor count is 3
+    Adjacent with neighbor 2.2.2.2  (Backup Designated Router)
+    Adjacent with neighbor 3.3.3.3
+    Adjacent with neighbor 4.4.4.4`,
+          note: "Notice Network Type BROADCAST, Priority 1, Cost 10, Wait 40 (= Dead 40). Initially State shows WAITING until the 40s Wait timer expires or another router joins."
+        },
+        "nbr-r1": {
+          text:
+`R1# show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/BDR        00:00:36    192.168.1.2     Ethernet1/0
+3.3.3.3           1   FULL/DROTHER    00:00:33    192.168.1.3     Ethernet1/0
+4.4.4.4           1   FULL/DROTHER    00:00:38    192.168.1.4     Ethernet1/0`,
+          note: "Because R1 is the DR, it is FULL adjacent with every router on the segment: the BDR (R2) and all DRothers (R3, R4)."
+        },
+        "nbr-r3": {
+          text:
+`R3# show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+1.1.1.1           1   FULL/DR         00:00:34    192.168.1.1     Ethernet1/0
+2.2.2.2           1   FULL/BDR        00:00:31    192.168.1.2     Ethernet1/0
+4.4.4.4           1   2WAY/DROTHER    00:00:37    192.168.1.4     Ethernet1/0`,
+          note: "R3 (DRother) is FULL with DR (R1) and BDR (R2), and stays in 2WAY/DROTHER with R4 (another DRother). This is completely healthy!"
+        },
+        lsdb: {
+          text:
+`R4# show ip ospf database
+
+            OSPF Router with ID (4.4.4.4) (Process ID 100)
+
+                Router Link States (Area 0)
+
+Link ID         ADV Router      Age         Seq#       Checksum Link count
+1.1.1.1         1.1.1.1         142         0x80000004 0x00A13B 1
+2.2.2.2         2.2.2.2         139         0x80000004 0x007C52 1
+3.3.3.3         3.3.3.3         145         0x80000004 0x005869 1
+4.4.4.4         4.4.4.4         140         0x80000004 0x003480 1
+
+                Net Link States (Area 0)
+
+Link ID         ADV Router      Age         Seq#       Checksum
+192.168.1.1     1.1.1.1         138         0x80000002 0x0065AB`,
+          note: "Four Router (Type 1) LSAs—one per router—plus exactly ONE Network (Type 2) LSA generated by the DR (ADV Router 1.1.1.1, Link ID 192.168.1.1 = DR interface IP). Present on all routers in Area 0, including R4."
+        },
+        lsa1: {
+          text:
+`R4# show ip ospf database router 1.1.1.1
+
+  LS age: 162
+  Options: (No TOS-capability, DC)
+  LS Type: Router Links
+  Link State ID: 1.1.1.1
+  Advertising Router: 1.1.1.1
+  LS Seq Number: 80000004
+  Number of Links: 1
+
+    Link connected to: a Transit Network
+     (Link ID) Designated Router address: 192.168.1.1
+     (Link Data) Router Interface address: 192.168.1.1
+      Number of MTID metrics: 0
+       TOS 0 Metrics: 10`,
+          note: "On an Ethernet link, Type 1 LSA shows ONLY 1 link (a Transit Network pointing to the DR's IP address)—it does NOT list R2, R3, or R4 as separate neighbor entries!"
+        },
+        lsa2: {
+          text:
+`R4# show ip ospf database network
+
+  LS age: 158
+  Options: (No TOS-capability, DC)
+  LS Type: Network Links
+  Link State ID: 192.168.1.1 (address of Designated Router)
+  Advertising Router: 1.1.1.1
+  LS Seq Number: 80000002
+  Network Mask: /24
+        Attached Router: 1.1.1.1
+        Attached Router: 2.2.2.2
+        Attached Router: 3.3.3.3
+        Attached Router: 4.4.4.4`,
+          note: "The Type 2 Network LSA carries the Network Mask (/24) and the complete list of Attached Routers (all Router IDs fully adjacent on this multi-access segment, including the DR itself)."
+        }
+      };
+
+      function showIosOutput(key) {
+        document.getElementById("iosOutputBox").textContent = iosOutputs[key].text;
+        document.getElementById("iosOutputNote").textContent = iosOutputs[key].note;
+      }
+
+      document.querySelectorAll("[data-out]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll("[data-out]").forEach(function (b) { b.classList.remove("btn-active"); });
+          btn.classList.add("btn-active");
+          showIosOutput(btn.getAttribute("data-out"));
+        });
+      });
+      showIosOutput("intf");
+
+      /* ---------------------------------------------------------
+       * 7. Knowledge Check Quiz (10 Questions)
+       * --------------------------------------------------------- */
+      var quizData = [
+        {
+          q: "1. What is the Link State ID (LS ID) of a Type 2 (Network) LSA?",
+          opts: [
+            "The Router ID of the DR",
+            "The IP address of the DR's interface on the multi-access segment",
+            "The subnet network address (e.g., 192.168.1.0)",
+            "The multicast address 224.0.0.6"
+          ],
+          ans: 1,
+          exp: "The Advertising Router field contains the DR's Router ID, while the Link State ID contains the IP address of the DR's interface on that multi-access segment (e.g., 192.168.1.4). Combined with the Network Mask (/24), routers derive the subnet 192.168.1.0/24."
+        },
+        {
+          q: "2. How many unique bidirectional full adjacencies exist among 10 OSPF routers on one Ethernet segment WITHOUT DR/BDR, versus WITH DR and BDR?",
+          opts: [
+            "90 without, 10 with",
+            "45 without, 17 with",
+            "45 without, 9 with",
+            "20 without, 17 with"
+          ],
+          ans: 1,
+          exp: "Without DR/BDR: N(N−1)/2 = 10×9/2 = 45 unique full adjacencies (90 directional neighbor entries). With DR + BDR: 2N − 3 = 20 − 3 = 17 unique full adjacencies (DR–BDR plus 8 DRothers each connected to DR and BDR)."
+        },
+        {
+          q: "3. In which OSPF neighbor state does DR and BDR election take place?",
+          opts: [
+            "Init",
+            "2-Way",
+            "ExStart",
+            "Full"
+          ],
+          ans: 1,
+          exp: "DR/BDR election occurs in the 2-Way state—after bidirectional Hellos are verified, and before database description (DBD) exchange begins in ExStart. Two DRothers stop at 2-Way with each other."
+        },
+        {
+          q: "4. R1 (RID 1.1.1.1, priority 1) is enabled on Ethernet1/0 and waits 60 seconds alone. Then R4 (RID 4.4.4.4, priority 255) joins the switch. What happens?",
+          opts: [
+            "R4 preempts R1 and immediately becomes DR",
+            "R1 stays DR and R4 becomes BDR",
+            "Both routers drop to Init and re-elect after 40 seconds",
+            "R4 becomes DRother and refuses to form adjacency"
+          ],
+          ans: 1,
+          exp: "R1's 40-second Wait timer expired with no other router present, so R1 elected itself DR. Because DR/BDR election is non-preemptive, R4 cannot steal the DR role even with priority 255 and a higher RID—it becomes BDR."
+        },
+        {
+          q: "5. What happens when an OSPF interface on an Ethernet segment is configured with 'ip ospf priority 0'?",
+          opts: [
+            "It disables OSPF on that interface",
+            "It becomes the preferred DR",
+            "It cannot participate in DR/BDR election and will always remain DRother",
+            "It switches the network type to Point-to-Point automatically"
+          ],
+          ans: 2,
+          exp: "Interface priority ranges from 0 to 255 (default 1 on Ethernet). Priority 0 means the router is ineligible to become DR or BDR, though it still forms OSPF neighborships as a DRother."
+        },
+        {
+          q: "6. On an Ethernet segment where R4 is the sole DR and R1, R2, R3 are DRothers, R2 advertises a new loopback prefix. Which destination multicast IP does R2 send the LSU to, and which IP does R4 use to flood it out?",
+          opts: [
+            "R2 sends to 224.0.0.5; R4 floods to 224.0.0.6",
+            "R2 sends to 224.0.0.6; R4 floods to 224.0.0.5",
+            "Both R2 and R4 send to 224.0.0.5",
+            "Both R2 and R4 send to 224.0.0.6"
+          ],
+          ans: 1,
+          exp: "DRothers send LSUs and LSAcks to 224.0.0.6 (AllDRouters), which only DR and BDR listen to. The DR then floods accepted updates to 224.0.0.5 (AllSPFRouters), which all OSPF routers receive."
+        },
+        {
+          q: "7. In the scenario from Question 6, after R4 floods R2's updated Type 1 LSA (seq 7) to 224.0.0.5, what does R2 do when it receives that packet back?",
+          opts: [
+            "Increments the sequence number to 8 and re-floods it",
+            "Sends an LSAck to 224.0.0.6",
+            "Discards it and sends NO LSAck because it already has seq 7",
+            "Forwards it directly to R1 and R3"
+          ],
+          ans: 2,
+          exp: "R2 accepts frames addressed to 224.0.0.5, compares the LSA sequence number (7) against its own LSDB (already 7), discards the duplicate copy, and does not send an LSAck. Only R1 and R3 accept it and send LSAcks to 224.0.0.6."
+        },
+        {
+          q: "8. What is the flooding scope of a Type 2 (Network) LSA?",
+          opts: [
+            "Local multi-access segment only (does not leave the switch)",
+            "Within the originating OSPF area only (intra-area)",
+            "Across the entire OSPF autonomous system including all areas",
+            "Between DR and BDR only"
+          ],
+          ans: 1,
+          exp: "A Type 2 LSA floods throughout the entire originating area—even reaching routers connected over serial links in that same area—so every router can compute the SPF tree accurately. It does not cross an ABR into other areas."
+        },
+        {
+          q: "9. Which statement accurately compares Serial (Point-to-Point) links and Ethernet (Broadcast) links in OSPF?",
+          opts: [
+            "Both link types elect a DR and generate Type 2 LSAs",
+            "Serial links do not elect a DR or generate Type 2 LSAs; neighbor info lives in Type 1 LSAs",
+            "Ethernet links never generate Type 1 LSAs",
+            "Two routers connected directly by an Ethernet cable automatically disable DR/BDR election"
+          ],
+          ans: 1,
+          exp: "Point-to-point serial links do not elect a DR/BDR and do not generate Type 2 LSAs; instead, neighbor Router IDs appear inside Type 1 LSAs. Ethernet defaults to Broadcast even with just two routers, so DR/BDR election and Type 2 LSAs still occur."
+        },
+        {
+          q: "10. What is the OSPF Wait timer automatically equal to on a Cisco IOS router?",
+          opts: [
+            "The Hello interval (10 seconds by default)",
+            "The Dead interval (40 seconds by default on Ethernet)",
+            "Twice the Retransmit interval (10 seconds)",
+            "Always fixed at 30 seconds"
+          ],
+          ans: 1,
+          exp: "The Wait timer is always equal to the Dead interval (40 seconds by default on broadcast Ethernet) and cannot be configured independently. If the router changes its Dead interval, its Wait interval changes to match."
+        }
+      ];
+
+      var quizState = {};
+
+      function updateScore() {
+        var answered = Object.keys(quizState).length;
+        var correct = 0;
+        Object.keys(quizState).forEach(function (k) {
+          if (quizState[k] === quizData[Number(k)].ans) correct++;
+        });
+        document.getElementById("quizScore").textContent = String(correct);
+        document.getElementById("quizAnswered").textContent = String(answered);
+      }
+
+      function renderQuiz() {
+        var wrap = document.getElementById("quizContainer");
+        wrap.innerHTML = "";
+        quizData.forEach(function (item, qIdx) {
+          var card = document.createElement("div");
+          card.className = "quiz-item";
+          var qEl = document.createElement("p");
+          qEl.className = "quiz-q";
+          qEl.textContent = item.q;
+          card.appendChild(qEl);
+
+          var optsEl = document.createElement("div");
+          optsEl.className = "quiz-options";
+
+          var fb = document.createElement("div");
+          fb.className = "quiz-feedback";
+
+          item.opts.forEach(function (optText, oIdx) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "quiz-opt";
+            btn.innerHTML = "<strong>" + String.fromCharCode(65 + oIdx) + ".</strong> <span>" + optText + "</span>";
+            btn.addEventListener("click", function () {
+              quizState[qIdx] = oIdx;
+              var allBtns = optsEl.querySelectorAll(".quiz-opt");
+              allBtns.forEach(function (b, idx) {
+                b.classList.remove("correct", "incorrect");
+                if (idx === item.ans) b.classList.add("correct");
+                else if (idx === oIdx && oIdx !== item.ans) b.classList.add("incorrect");
+              });
+              var isOk = oIdx === item.ans;
+              fb.className = "quiz-feedback show " + (isOk ? "ok" : "bad");
+              fb.innerHTML = (isOk ? "<strong>Correct!</strong> " : "<strong>Not quite.</strong> ") + item.exp;
+              updateScore();
+            });
+            optsEl.appendChild(btn);
+          });
+
+          card.appendChild(optsEl);
+          card.appendChild(fb);
+          wrap.appendChild(card);
+        });
+        updateScore();
+      }
+
+      document.getElementById("quizResetBtn").addEventListener("click", function () {
+        quizState = {};
+        renderQuiz();
+      });
+
+      renderQuiz();
+    })();
+  </script>
+</body>
+</html>
